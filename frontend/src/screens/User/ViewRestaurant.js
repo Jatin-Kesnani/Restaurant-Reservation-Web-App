@@ -1,45 +1,34 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button, Input, Textarea, Card, Modal, StarRating, Badge, PageLoading } from "../../components/ui";
 
 const ViewRestaurant = ({ handleLogout }) => {
   const { restaurantID, userId } = useParams();
-  // const { restaurantID } = useParams();
   const [restaurant, setRestaurant] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showReviews, setShowReviews] = useState(false);
-
-  const [editingReview, setEditingReview] = useState(null); // Holds the review being edited
-  const [editRating, setEditRating] = useState(""); // Rating for the popup form
-  const [editComment, setEditComment] = useState(""); // Comment for the popup form
-  const [isEditing, setIsEditing] = useState(false); 
-
+  const [editingReview, setEditingReview] = useState(null);
+  const [editRating, setEditRating] = useState("");
+  const [editComment, setEditComment] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation(); // To access the URL and query parameters
-
-  // const [userId, setUserId] = useState(null);
+  const location = useLocation();
   const [username, setUsername] = useState(null);
-
-  // States for review form
-  const [rating, setRating] = useState();
+  const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
-    // const userIdFromUrl = urlParams.get("userId");
     const usernameFromUrl = urlParams.get("username");
-    // if (userIdFromUrl) setUserId(userIdFromUrl);
     if (usernameFromUrl) setUsername(usernameFromUrl);
 
     const fetchRestaurant = async () => {
       try {
-        const response = await fetch(
-          `http://localhost:5236/api/Restaurants/${restaurantID}`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch restaurant details");
-        }
+        const response = await fetch(`http://localhost:5236/api/Restaurants/${restaurantID}`);
+        if (!response.ok) throw new Error("Failed to fetch restaurant details");
         const data = await response.json();
         setRestaurant(data);
       } catch (err) {
@@ -48,39 +37,23 @@ const ViewRestaurant = ({ handleLogout }) => {
         setIsLoading(false);
       }
     };
-
     fetchRestaurant();
   }, [restaurantID, location.search]);
 
   const handleDeleteReview = async (reviewID) => {
     try {
-      const response = await fetch(
-        `http://localhost:5236/api/Reviews/${reviewID}`,
-        {
-          method: "DELETE",
-        }
-      );
-      if (!response.ok) {
-        throw new Error("Failed to delete the review");
-      }
+      const response = await fetch(`http://localhost:5236/api/Reviews/${reviewID}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed to delete the review");
 
-      // Remove the review from the list
-      const updatedReviews = restaurant.reviews.filter(
-        (review) => review.reviewID !== reviewID
-      );
+      const updatedReviews = restaurant.reviews.filter((review) => review.reviewID !== reviewID);
+      const newAverageRating = updatedReviews.length > 0
+        ? updatedReviews.reduce((sum, review) => sum + review.rating, 0) / updatedReviews.length
+        : 0;
 
-      // Recalculate average rating
-      const newAverageRating =
-        updatedReviews.length > 0
-          ? updatedReviews.reduce((sum, review) => sum + review.rating, 0) /
-            updatedReviews.length
-          : 0;
-
-      // Update the restaurant state
       setRestaurant((prev) => ({
         ...prev,
         reviews: updatedReviews,
-        averageRating: newAverageRating.toFixed(2), // Limit to 2 decimal places
+        averageRating: newAverageRating.toFixed(2),
       }));
     } catch (err) {
       setError(err.message);
@@ -97,7 +70,7 @@ const ViewRestaurant = ({ handleLogout }) => {
     const reviewData = {
       restaurantID: parseInt(restaurantID),
       userID: userId,
-      rating: rating,
+      rating: parseFloat(rating),
       comment: comment,
     };
 
@@ -105,33 +78,22 @@ const ViewRestaurant = ({ handleLogout }) => {
       setIsSubmitting(true);
       const response = await fetch("http://localhost:5236/api/Reviews", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(reviewData),
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to submit the review.");
-      }
+      if (!response.ok) throw new Error("Failed to submit the review.");
 
       const newReview = await response.json();
-
       const updatedReviews = [...restaurant.reviews, newReview];
+      const newAverageRating = updatedReviews.reduce((sum, review) => sum + review.rating, 0) / updatedReviews.length;
 
-      const newAverageRating =
-        updatedReviews.reduce((sum, review) => sum + review.rating, 0) /
-        updatedReviews.length;
-
-      // Update the restaurant state
       setRestaurant((prev) => ({
         ...prev,
         reviews: updatedReviews,
-        averageRating: newAverageRating.toFixed(2), // Limit to 2 decimal places
+        averageRating: newAverageRating.toFixed(2),
       }));
-
-      // Reset the review form
-      setRating(0);
+      setRating("");
       setComment("");
     } catch (err) {
       setError(err.message);
@@ -143,452 +105,401 @@ const ViewRestaurant = ({ handleLogout }) => {
   const handleEditReview = async () => {
     try {
       setIsEditing(true);
-      const response = await fetch(
-        `http://localhost:5236/api/Reviews/${editingReview.reviewID}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            rating: parseFloat(editRating),
-            comment: editComment,
-          }),
-        }
-      );
-  
+      const response = await fetch(`http://localhost:5236/api/Reviews/${editingReview.reviewID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rating: parseFloat(editRating),
+          comment: editComment,
+        }),
+      });
+
       if (!response.ok) throw new Error("Failed to update review");
-  
-      // Handle empty response (e.g., 204 No Content)
+
       let updatedReview;
       if (response.status !== 204) {
         updatedReview = await response.json();
       } else {
         updatedReview = { ...editingReview, rating: parseFloat(editRating), comment: editComment };
       }
-      
-      // Update the specific review in the list
+
       const updatedReviews = restaurant.reviews.map((review) =>
         review.reviewID === editingReview.reviewID ? updatedReview : review
       );
+      const newAverageRating = updatedReviews.reduce((sum, review) => sum + review.rating, 0) / updatedReviews.length;
 
-      // Recalculate average rating
-      const newAverageRating =
-        updatedReviews.reduce((sum, review) => sum + review.rating, 0) /
-        updatedReviews.length;
-
-      // Update the restaurant state
       setRestaurant((prev) => ({
         ...prev,
         reviews: updatedReviews,
-        averageRating: newAverageRating.toFixed(2), // Limit to 2 decimal places
+        averageRating: newAverageRating.toFixed(2),
       }));
-      setEditingReview(null); // Close the edit popup
+      setEditingReview(null);
     } catch (err) {
       alert(err.message);
     } finally {
       setIsEditing(false);
     }
-  };  
-
-  const styles = {
-    container: {
-      display: "flex",
-      flexDirection: "column", // Stack navbar and main content vertically
-      minHeight: "100vh",
-      fontFamily: "Arial, sans-serif",
-      backgroundColor: "#f5f5f5",
-    },
-    navBar: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      backgroundColor: "#007BFF",
-      padding: "10px 20px",
-      color: "white",
-      boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-      position: "sticky", // Makes navbar stick to the top
-      top: 0, // Ensures it stays at the top
-      zIndex: 1000, // Keeps it above other elements
-    },
-    navLinks: {
-      display: "flex",
-      gap: "20px",
-    },
-    navLink: {
-      color: "white",
-      textDecoration: "none",
-      fontWeight: "bold",
-      fontSize: "16px",
-    },
-    logoutButton: {
-      backgroundColor: "#ff4d4d",
-      border: "none",
-      color: "white",
-      padding: "8px 16px",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "16px",
-    },
-    mainContent: {
-      flex: 1,
-      padding: "20px",
-    },
-    header: {
-      fontSize: "24px",
-      fontWeight: "bold",
-      marginBottom: "20px",
-      color: "#333",
-    },
-    reserveButton: {
-      position: "absolute", // Make it absolutely positioned
-      top: "80px", // Add some spacing from the top of its container
-      right: "10px", // Position it 10px away from the right edge
-      padding: "10px 15px",
-      backgroundColor: "#28a745",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "14px",
-    },
-    section: {
-      marginBottom: "20px",
-      padding: "15px",
-      backgroundColor: "white",
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-    },
-    sectionHeader: {
-      fontSize: "20px",
-      fontWeight: "bold",
-      marginBottom: "10px",
-      color: "#007BFF",
-    },
-    detailText: {
-      fontSize: "16px",
-      color: "#555",
-    },
-    review: {
-      marginBottom: "10px",
-      padding: "10px",
-      border: "1px solid #ddd",
-      borderRadius: "5px",
-      backgroundColor: "#f9f9f9",
-      position: "relative",
-    },
-    deleteButton: {
-      position: "absolute",
-      top: "10px",
-      right: "10px",
-      backgroundColor: "#dc3545",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      padding: "5px 10px",
-      fontSize: "12px",
-    },
-    EditButton: {
-      position: "absolute",
-      top: "60px",
-      right: "10px",
-      backgroundColor: "green",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      padding: "5px 10px",
-      fontSize: "12px",
-    },
-    addReviewForm: {
-      marginTop: "20px",
-      padding: "15px",
-      backgroundColor: "#fff",
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-    },
-    // input: {
-    //   padding: "10px",
-    //   marginBottom: "15px",
-    //   width: "100%",
-    //   borderRadius: "5px",
-    //   border: "1px solid #ddd",
-    //   fontSize: "16px",
-    // },
-    button: {
-      padding: "10px 15px",
-      backgroundColor: "#28a745",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "16px",
-      width: "100%",
-    },
-    popup: {
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      backgroundColor: '#fff',
-      padding: '2rem',
-      borderRadius: '8px',
-      boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.2)',
-      zIndex: 1001,
-      maxWidth: '400px',
-      width: '90%', // Responsive width
-    },
-    overlay: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      zIndex: 999,
-    },
-    label: {
-      display: 'block',
-      marginBottom: '1rem',
-      fontSize: '1rem',
-      fontWeight: '500',
-      color: '#333',
-    },
-    input: {
-      width: '100%',
-      padding: '0.5rem',
-      fontSize: '1rem',
-      border: '1px solid #ccc',
-      borderRadius: '4px',
-      marginTop: '0.5rem',
-    },
-    textarea: {
-      width: '100%',
-      height: '100px',
-      padding: '0.5rem',
-      fontSize: '1rem',
-      border: '1px solid #ccc',
-      borderRadius: '4px',
-      marginTop: '0.5rem',
-      resize: 'none',
-    },
-    buttonContainer: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      marginTop: '1.5rem',
-    },
-    saveButton: {
-      backgroundColor: '#28a745',
-      color: '#fff',
-      border: 'none',
-      padding: '0.75rem 1.5rem',
-      fontSize: '1rem',
-      borderRadius: '4px',
-      cursor: 'pointer',
-      transition: 'background-color 0.3s',
-    },
-    saveButtonHover: {
-      backgroundColor: '#218838',
-    },
-    cancelButton: {
-      backgroundColor: '#dc3545',
-      color: '#fff',
-      border: 'none',
-      padding: '0.75rem 1.5rem',
-      fontSize: '1rem',
-      borderRadius: '4px',
-      cursor: 'pointer',
-      transition: 'background-color 0.3s',
-    },
-    cancelButtonHover: {
-      backgroundColor: '#c82333',
-    },
   };
 
-  if (isLoading) {
-    return <div style={styles.container}>Loading...</div>;
-  }
+  const pageStyles = {
+    minHeight: "100vh",
+    background: "#030712",
+  };
 
-  if (error) {
-    return <div style={styles.container}>Error: {error}</div>;
-  }
+  const navbarStyles = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 2rem",
+    background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
+    boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+    backdropFilter: "blur(10px)",
+    position: "sticky",
+    top: 0,
+    zIndex: 1000,
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+  };
+
+  const navLinkStyles = {
+    color: "rgba(255, 255, 255, 0.9)",
+    textDecoration: "none",
+    fontWeight: "500",
+    fontSize: "0.875rem",
+    padding: "0.625rem 1.25rem",
+    borderRadius: "12px",
+    background: "transparent",
+    border: "none",
+    cursor: "pointer",
+    transition: "all 200ms ease",
+  };
+
+  const contentStyles = {
+    maxWidth: "1000px",
+    margin: "0 auto",
+    padding: "2rem",
+  };
+
+  if (isLoading) return <PageLoading message="Loading restaurant details..." />;
+  if (error) return (
+    <div style={pageStyles}>
+      <div style={contentStyles}>
+        <Card variant="outlined" padding="lg" style={{
+          background: "rgba(17, 24, 39, 0.8)",
+          backdropFilter: "blur(10px)",
+          border: "1px solid rgba(255, 255, 255, 0.08)"
+        }}>
+          <div style={{ textAlign: "center", color: "#ef4444" }}>Error: {error}</div>
+        </Card>
+      </div>
+    </div>
+  );
 
   return (
-    <div style={styles.container}>
+    <div style={pageStyles}>
       {/* Navbar */}
-      <nav style={styles.navBar}>
-        <div style={styles.navLinks}>
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault(); // Prevent the default anchor behavior
-              navigate("/user-home"); // Navigate to the desired route
-            }}
-            style={styles.navLink}
+      <motion.nav
+        style={navbarStyles}
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+      >
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          <motion.button
+            style={navLinkStyles}
+            whileHover={{ background: "rgba(255,255,255,0.2)" }}
+            onClick={() => navigate("/user-home")}
           >
             Home
-          </a>
-          <a href="#about" style={styles.navLink}>About Us</a>
-          <a href="#contact" style={styles.navLink}>Contact Us</a>
+          </motion.button>
         </div>
-        <button onClick={handleLogout} style={styles.logoutButton}>Logout</button>
-      </nav>
+        <Button variant="danger" onClick={handleLogout} leftIcon={
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        }>
+          Logout
+        </Button>
+      </motion.nav>
 
-      
-      <div style={styles.mainContent}>
-        <h1 style={styles.header}>{restaurant.name}</h1>
-        <button
-          style={styles.reserveButton}
-          onClick={() => navigate(`/ViewRestaurantTables/${restaurantID}/${userId}?username=${username}`)}
+      <div style={contentStyles}>
+        {/* Hero Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
         >
-          I want to Reserve
-        </button>
-      </div>
-
-      <div style={styles.section}>
-        <h2 style={styles.sectionHeader}>Details</h2>
-        <p style={styles.detailText}>Location: {restaurant.location}</p>
-        <p style={styles.detailText}>Contact: {restaurant.contactNumber}</p>
-        <p style={styles.detailText}>Description: {restaurant.description}</p>
-        <p style={styles.detailText}>
-          Average Rating: {restaurant.averageRating}
-        </p>
-      </div>
-
-      <div style={styles.section}>
-        <button
-          style={styles.button}
-          onClick={() => setShowReviews((prev) => !prev)}
-        >
-          {showReviews ? "Hide Reviews" : "View Reviews"}
-        </button>
-
-        {showReviews && restaurant.reviews.length > 0 && (
-          <div>
-            {restaurant.reviews.map((review) => (
-              <div key={review.reviewID} style={styles.review}>
-                <p><strong>{review.userName}</strong></p>
-                <p>Date: {review.reviewDate}</p>
-                <p>Rating: {review.rating}</p>
-                <p>{review.comment}</p>
-                {review.userName === username && (
-                  <>
-                  <button
-                    style={styles.deleteButton}
-                    onClick={() => handleDeleteReview(review.reviewID)}
-                  >
-                    Delete
-                  </button>
-                  <button
-                  style={styles.EditButton}
-                  onClick={() => {
-                    setEditingReview(review);
-                    setEditRating(review.rating.toString());
-                    setEditComment(review.comment);
-                  }}
-                >
-                  Edit
-                </button>
-                </>
-                )}
-              </div>
-            ))}
-            {editingReview && (
-              <>
-                <div style={styles.overlay} />
-                <div style={styles.popup}>
-                  <h2 style={{ marginBottom: '1rem', textAlign: 'center' }}>Edit Review</h2>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleEditReview();
-                    }}
-                  >
-                    <label style={styles.label}>
-                      Rating (1-5):
-                      <input
-                        type="number"
-                        step="0.1" // Allows decimal input
-                        value={editRating}
-                        onChange={(e) => setEditRating(parseFloat(e.target.value) || 0)} // Parse as float, default to 0 if empty
-                        min="1"
-                        max="5"
-                        required
-                        style={styles.input}
-                      />
-                    </label>
-                    <br />
-                    <label style={styles.label}>
-                      Comment:
-                      <textarea
-                        value={editComment}
-                        onChange={(e) => setEditComment(e.target.value)}
-                        required
-                        style={styles.textarea}
-                      />
-                    </label>
-                    <br />
-                    <div style={styles.buttonContainer}>
-                      <button type="submit" disabled={isEditing} style={styles.saveButton}>
-                        {isEditing ? "Saving..." : "Save"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingReview(null)}
-                        style={styles.cancelButton}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
+          <div style={{
+            marginBottom: "2rem",
+            overflow: "hidden",
+            borderRadius: "16px",
+            background: "rgba(17, 24, 39, 0.8)",
+            backdropFilter: "blur(10px)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+          }}>
+            <div style={{
+              height: "200px",
+              background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 50%, #fbbf24 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              position: "relative",
+            }}>
+              <span style={{ fontSize: "5rem" }}>🍽️</span>
+              <Badge
+                variant="warning"
+                style={{ position: "absolute", top: "1rem", right: "1rem" }}
+              >
+                {restaurant.averageRating || "New"}
+              </Badge>
+            </div>
+            <div style={{ padding: "2rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
+                <div>
+                  <h1 style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "2rem",
+                    fontWeight: "700",
+                    color: "#f3f4f6",
+                    marginBottom: "0.5rem",
+                  }}>
+                    {restaurant.name}
+                  </h1>
+                  <div style={{ display: "flex", alignItems: "center", gap: "1rem", color: "#9ca3af", flexWrap: "wrap" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                      {restaurant.location}
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                      </svg>
+                      {restaurant.contactNumber}
+                    </span>
+                  </div>
                 </div>
-              </>
-            )}
+                <Button
+                  variant="success"
+                  size="lg"
+                  onClick={() => navigate(`/ViewRestaurantTables/${restaurantID}/${userId}?username=${username}`)}
+                  rightIcon={
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                  }
+                >
+                  Reserve Table
+                </Button>
+              </div>
+              {restaurant.description && (
+                <p style={{ marginTop: "1rem", color: "#d1d5db", lineHeight: 1.6 }}>
+                  {restaurant.description}
+                </p>
+              )}
+            </div>
           </div>
-        )}
-        {showReviews && restaurant.reviews.length === 0 && (
-          <p style={styles.detailText}>No reviews yet.</p>
-        )}
+        </motion.div>
+
+        {/* Reviews Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <div style={{
+            marginBottom: "2rem",
+            padding: "1.5rem",
+            borderRadius: "16px",
+            background: "rgba(17, 24, 39, 0.8)",
+            backdropFilter: "blur(10px)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            boxShadow: "0 0 30px rgba(45, 212, 191, 0.2)",
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <h2 style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "1.5rem",
+                fontWeight: "600",
+                color: "#f3f4f6",
+              }}>
+                Customer Reviews
+              </h2>
+              <Button
+                variant={showReviews ? "secondary" : "primary"}
+                onClick={() => setShowReviews((prev) => !prev)}
+              >
+                {showReviews ? "Hide Reviews" : `View Reviews (${restaurant.reviews?.length || 0})`}
+              </Button>
+            </div>
+
+            <AnimatePresence>
+              {showReviews && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {restaurant.reviews?.length > 0 ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                      {restaurant.reviews.map((review, index) => (
+                        <motion.div
+                          key={review.reviewID}
+                          initial={{ opacity: 0, x: -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: index * 0.1 }}
+                          style={{
+                            padding: "1.25rem",
+                            background: "rgba(17, 24, 39, 0.6)",
+                            borderRadius: "12px",
+                            border: "1px solid rgba(255, 255, 255, 0.08)",
+                            position: "relative",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                            <div>
+                              <div style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem" }}>
+                                {review.userName}
+                              </div>
+                              <div style={{ fontSize: "0.75rem", color: "#9ca3af", marginBottom: "0.5rem" }}>
+                                {review.reviewDate}
+                              </div>
+                              <StarRating rating={review.rating} size="sm" showValue={false} />
+                            </div>
+                            {review.userName === username && (
+                              <div style={{ display: "flex", gap: "0.5rem" }}>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingReview(review);
+                                    setEditRating(review.rating.toString());
+                                    setEditComment(review.comment);
+                                  }}
+                                >
+                                  Edit
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => handleDeleteReview(review.reviewID)}
+                                >
+                                  Delete
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          <p style={{ marginTop: "0.75rem", color: "#d1d5db", lineHeight: 1.5 }}>
+                            {review.comment}
+                          </p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: "center", padding: "2rem", color: "#9ca3af" }}>
+                      No reviews yet. Be the first to review!
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+
+        {/* Add Review Form */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <div style={{
+            padding: "1.5rem",
+            borderRadius: "16px",
+            background: "rgba(17, 24, 39, 0.8)",
+            backdropFilter: "blur(10px)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            boxShadow: "0 0 30px rgba(167, 139, 250, 0.2)",
+          }}>
+            <h2 style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "1.5rem",
+              fontWeight: "600",
+              color: "#f3f4f6",
+              marginBottom: "1.5rem",
+            }}>
+              Write a Review
+            </h2>
+            <form onSubmit={handleAddReview} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <Input
+                label="Rating (1-5)"
+                type="number"
+                step="0.1"
+                min="1"
+                max="5"
+                placeholder="Enter rating between 1 and 5"
+                value={rating}
+                onChange={(e) => setRating(e.target.value)}
+                required
+              />
+              <Textarea
+                label="Your Review"
+                placeholder="Share your dining experience..."
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={4}
+                required
+              />
+              <Button type="submit" variant="primary" size="lg" isLoading={isSubmitting} fullWidth>
+                Submit Review
+              </Button>
+            </form>
+          </div>
+        </motion.div>
       </div>
 
-      <div style={styles.addReviewForm}>
-        <h3>Add a Review</h3>
-        <form onSubmit={handleAddReview}>
-          <div>
-            <label htmlFor="rating">Rating (1-5):</label>
-            <input
-              type="text"
-              id="rating"
-              placeholder="Enter a rating between 1 and 5"
-              value={rating}
-              onChange={(e) => {
-                const value = e.target.value;
-                // Allow only valid numbers and empty string
-                if (/^\d*\.?\d*$/.test(value)) {
-                  setRating(value);
-                }
-              }}
-              style={styles.input}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="comment">Comment:</label>
-            <textarea
-              id="comment"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              style={styles.input}
-              rows="4"
-              required
-            ></textarea>
-          </div>
-          <button type="submit" style={styles.button} disabled={isSubmitting}>
-            {isSubmitting ? "Submitting..." : "Submit Review"}
-          </button>
-        </form>
-      </div>
+      {/* Edit Review Modal */}
+      <Modal
+        isOpen={!!editingReview}
+        onClose={() => setEditingReview(null)}
+        title="Edit Review"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setEditingReview(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleEditReview} isLoading={isEditing}>
+              Save Changes
+            </Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+          <Input
+            label="Rating (1-5)"
+            type="number"
+            step="0.1"
+            min="1"
+            max="5"
+            value={editRating}
+            onChange={(e) => setEditRating(e.target.value)}
+            required
+          />
+          <Textarea
+            label="Comment"
+            value={editComment}
+            onChange={(e) => setEditComment(e.target.value)}
+            rows={4}
+            required
+          />
+        </div>
+      </Modal>
     </div>
   );
 };

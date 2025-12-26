@@ -1,274 +1,423 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Button, Input, Textarea, Card, Modal, StarRating, Badge, PageLoading } from "../../components/ui";
 
 const AdminHomePage = ({ handleLogout }) => {
   const [restaurants, setRestaurants] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedRestaurant, setSelectedRestaurant] = useState(null); // For editing
-  const [showModal, setShowModal] = useState(false);
-
+  const [editingRestaurant, setEditingRestaurant] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    name: "",
+    location: "",
+    description: "",
+    contactNumber: "",
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchRestaurants = async () => {
-      try {
-        const response = await fetch("http://localhost:5236/api/Restaurants");
-        if (!response.ok) {
-          throw new Error("Failed to fetch data");
-        }
-        const data = await response.json();
-        setRestaurants(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchRestaurants();
   }, []);
 
-  const handleAddRestaurant = () => {
-    navigate("/add-restaurant");
-  };
-
-  const handleViewRestaurant = (id) => {
-    navigate(`/adminrestaurants/${id}`);
-  };
-
-  const handleDeleteRestaurant = async (id) => {
+  const fetchRestaurants = async () => {
     try {
-      const response = await fetch(`http://localhost:5236/api/Restaurants/${id}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        throw new Error("Failed to delete restaurant");
-      }
-      setRestaurants((prevRestaurants) =>
-        prevRestaurants.filter((restaurant) => restaurant.restaurantID !== id)
-      );
-    } catch (err) {
-      alert(`Error deleting restaurant: ${err.message}`);
-    }
-  };
-
-  const handleEditRestaurant = async (id) => {
-    try {
-      const response = await fetch(`http://localhost:5236/api/Restaurants/${id}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch restaurant details");
-      }
+      const response = await fetch("http://localhost:5236/api/Restaurants");
+      if (!response.ok) throw new Error("Failed to fetch restaurants");
       const data = await response.json();
-      setSelectedRestaurant(data);
-      setShowModal(true);
+      setRestaurants(data);
     } catch (err) {
-      alert(`Error fetching restaurant details: ${err.message}`);
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleSaveChanges = async () => {
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this restaurant?")) return;
     try {
-      const response = await fetch(
-        `http://localhost:5236/api/Restaurants/${selectedRestaurant.restaurantID}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(selectedRestaurant),
-        }
-      );
-      if (!response.ok) {
-        throw new Error("Failed to update restaurant details");
-      }
-      const updatedRestaurants = restaurants.map((restaurant) =>
-        restaurant.restaurantID === selectedRestaurant.restaurantID
-          ? selectedRestaurant
-          : restaurant
-      );
-      setRestaurants(updatedRestaurants);
-      setShowModal(false);
+      const response = await fetch(`http://localhost:5236/api/Restaurants/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed to delete restaurant");
+      setRestaurants(restaurants.filter((r) => r.restaurantID !== id));
     } catch (err) {
-      alert(`Error updating restaurant: ${err.message}`);
+      alert(err.message);
     }
   };
 
-  const styles = {
-    restaurantCard: {
-      backgroundColor: "#fff",
-      padding: "15px",
-      margin: "15px",
-      borderRadius: "8px",
-      boxShadow: "0 2px 10px rgba(0, 0, 0, 0.1)",
-      transition: "transform 0.3s ease",
-    },
-    restaurantName: {
-      fontSize: "20px",
-      fontWeight: "bold",
-      color: "#333",
-    },
-    restaurantLocation: {
-      color: "#777",
-      marginTop: "5px",
-    },
-    rating: {
-      marginTop: "5px",
-      fontSize: "16px",
-      color: "#f39c12",
-    },
-    button: {
-      padding: "10px 15px",
-      borderRadius: "5px",
-      margin: "5px",
-      cursor: "pointer",
-      fontWeight: "bold",
-    },
-    modal: {
-      position: "fixed",
-      top: "50%",
-      left: "50%",
-      transform: "translate(-50%, -50%)",
-      backgroundColor: "#f9f9f9",
-      padding: "30px",
-      borderRadius: "12px",
-      boxShadow: "0 4px 20px rgba(0, 0, 0, 0.2)",
-      width: "90%",
-      maxWidth: "400px",
-      zIndex: 1000,
-    },
-    overlay: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      zIndex: 999,
-    },
-    input: {
-      width: "100%",
-      padding: "10px",
-      marginBottom: "15px",
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-    },
-    saveButton: {
-      padding: "10px 15px",
-      backgroundColor: "#4CAF50",
-      color: "#fff",
-      border: "none",
-      borderRadius: "5px",
-      fontWeight: "bold",
-      cursor: "pointer",
-      marginRight: "10px",
-    },
-    cancelButton: {
-      padding: "10px 15px",
-      backgroundColor: "#e74c3c",
-      color: "#fff",
-      border: "none",
-      borderRadius: "5px",
-      fontWeight: "bold",
-      cursor: "pointer",
-    },
+  const handleEdit = (restaurant) => {
+    setEditingRestaurant(restaurant);
+    setEditFormData({
+      name: restaurant.name,
+      location: restaurant.location,
+      description: restaurant.description || "",
+      contactNumber: restaurant.contactNumber || "",
+    });
   };
+
+  const handleUpdate = async () => {
+    try {
+      setIsUpdating(true);
+      const response = await fetch(`http://localhost:5236/api/Restaurants/${editingRestaurant.restaurantID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editFormData),
+      });
+      if (!response.ok) throw new Error("Failed to update restaurant");
+      setRestaurants(restaurants.map((r) =>
+        r.restaurantID === editingRestaurant.restaurantID ? { ...r, ...editFormData } : r
+      ));
+      setEditingRestaurant(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const pageStyles = {
+    minHeight: "100vh",
+    background: "#030712",
+  };
+
+  const navbarStyles = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 2rem",
+    background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+    position: "sticky",
+    top: 0,
+    zIndex: "var(--z-sticky)",
+    backdropFilter: "blur(10px)",
+    boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+  };
+
+  const brandStyles = {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
+    color: "#f3f4f6",
+  };
+
+  const contentStyles = {
+    maxWidth: "1400px",
+    margin: "0 auto",
+    padding: "2rem",
+  };
+
+  const headerStyles = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "2rem",
+    flexWrap: "wrap",
+    gap: "1rem",
+  };
+
+  const titleStyles = {
+    fontFamily: "var(--font-display)",
+    fontSize: "2rem",
+    fontWeight: "700",
+    color: "#f3f4f6",
+    marginBottom: "0.5rem",
+  };
+
+  const gridStyles = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))",
+    gap: "1.5rem",
+  };
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+  };
+
+  if (isLoading) return <PageLoading message="Loading restaurants..." />;
 
   return (
-    <div style={{ padding: "20px", textAlign: "center" }}>
-      <h1>Welcome, Admin!</h1>
-      <div style={{ marginTop: "20px" }}>
-        <button onClick={handleLogout} style={{ ...styles.button, backgroundColor: "#ff4d4d" }}>
-          Logout
-        </button>
-        <button onClick={handleAddRestaurant} style={{ ...styles.button, backgroundColor: "#4CAF50" }}>
-          Add Restaurant
-        </button>
-      </div>
-
-      <div>
-        {isLoading && <p>Loading restaurants...</p>}
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {!isLoading &&
-          !error &&
-          restaurants.map((restaurant) => (
-            <div key={restaurant.restaurantID} style={styles.restaurantCard}>
-              <div style={styles.restaurantName}>{restaurant.name}</div>
-              <div style={styles.restaurantLocation}>Location: {restaurant.location}</div>
-              <div style={styles.rating}>
-                Average Rating: {restaurant.averageRating || "0"}
-              </div>
-              <button
-                onClick={() => handleViewRestaurant(restaurant.restaurantID)}
-                style={{ ...styles.button, backgroundColor: "#3498db" }}
-              >
-                View
-              </button>
-              <button
-                onClick={() => handleEditRestaurant(restaurant.restaurantID)}
-                style={{ ...styles.button, backgroundColor: "#f39c12" }}
-              >
-                Edit
-              </button>
-              <button
-                onClick={() => handleDeleteRestaurant(restaurant.restaurantID)}
-                style={{ ...styles.button, backgroundColor: "#e74c3c" }}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-      </div>
-
-      {showModal && (
-        <>
-          <div style={styles.overlay} onClick={() => setShowModal(false)} />
-          <div style={styles.modal}>
-            <h3>Edit Restaurant</h3>
-            <input
-              type="text"
-              placeholder="Name"
-              value={selectedRestaurant.name}
-              onChange={(e) =>
-                setSelectedRestaurant({ ...selectedRestaurant, name: e.target.value })
-              }
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Location"
-              value={selectedRestaurant.location}
-              onChange={(e) =>
-                setSelectedRestaurant({ ...selectedRestaurant, location: e.target.value })
-              }
-              style={styles.input}
-            />
-            <textarea
-              placeholder="Description"
-              value={selectedRestaurant.description}
-              onChange={(e) =>
-                setSelectedRestaurant({ ...selectedRestaurant, description: e.target.value })
-              }
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Contact Number"
-              value={selectedRestaurant.contactNumber}
-              onChange={(e) =>
-                setSelectedRestaurant({ ...selectedRestaurant, contactNumber: e.target.value })
-              }
-              style={styles.input}
-            />
-            <button onClick={handleSaveChanges} style={styles.saveButton}>
-              Save
-            </button>
-            <button onClick={() => setShowModal(false)} style={styles.cancelButton}>
-              Cancel
-            </button>
+    <div style={pageStyles}>
+      {/* Navbar */}
+      <motion.nav
+        style={navbarStyles}
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+      >
+        <div style={brandStyles}>
+          <div style={{
+            width: "40px",
+            height: "40px",
+            background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
+            borderRadius: "var(--radius-lg)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "1.25rem",
+            boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+          }}>
+            🍽️
           </div>
-        </>
-      )}
+          <div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: "1.125rem", color: "#f3f4f6" }}>
+              DineReserve
+            </div>
+            <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Admin Portal</div>
+          </div>
+        </div>
+        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+      </motion.nav>
+
+      <div style={contentStyles}>
+        {/* Header */}
+        <motion.div
+          style={headerStyles}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div>
+            <h1 style={titleStyles}>Restaurant Management</h1>
+            <p style={{ color: "#9ca3af" }}>
+              Manage all restaurants, menus, tables, and reservations
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            size="lg"
+            onClick={() => navigate("/add-restaurant")}
+            leftIcon={
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            }
+          >
+            Add Restaurant
+          </Button>
+        </motion.div>
+
+        {/* Stats Cards */}
+        <motion.div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "1rem",
+            marginBottom: "2rem",
+          }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card variant="default" padding="lg" style={{
+            background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
+            boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+              <div style={{ fontSize: "2.5rem" }}>🏪</div>
+              <div style={{ color: "#f3f4f6" }}>
+                <div style={{ fontSize: "2rem", fontWeight: "700" }}>{restaurants.length}</div>
+                <div style={{ fontSize: "0.875rem", opacity: 0.9 }}>Total Restaurants</div>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* Error Message */}
+        {error && (
+          <Card variant="outlined" padding="lg" style={{
+            marginBottom: "1.5rem",
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <p style={{ color: "#fbbf24", textAlign: "center" }}>Error: {error}</p>
+          </Card>
+        )}
+
+        {/* Restaurant Grid */}
+        <motion.div
+          style={gridStyles}
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          {restaurants.map((restaurant, index) => (
+            <motion.div key={restaurant.restaurantID} variants={itemVariants}>
+              <Card
+                variant="default"
+                padding="none"
+                hoverable
+                style={{
+                  overflow: "hidden",
+                  background: "rgba(17, 24, 39, 0.8)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  backdropFilter: "blur(10px)",
+                }}
+              >
+                {/* Card Header */}
+                <div style={{
+                  height: "100px",
+                  background: `linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  position: "relative",
+                }}>
+                  <span style={{ fontSize: "2.5rem" }}>🍽️</span>
+                  <Badge
+                    variant="warning"
+                    style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}
+                  >
+                    ID: {restaurant.restaurantID}
+                  </Badge>
+                </div>
+
+                {/* Card Content */}
+                <div style={{ padding: "1.5rem" }}>
+                  <h3 style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "1.25rem",
+                    fontWeight: "700",
+                    color: "#f3f4f6",
+                    marginBottom: "0.5rem",
+                  }}>
+                    {restaurant.name}
+                  </h3>
+
+                  <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    color: "#9ca3af",
+                    fontSize: "0.875rem",
+                    marginBottom: "0.75rem",
+                  }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    {restaurant.location}
+                  </div>
+
+                  <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: "1rem",
+                  }}>
+                    <StarRating rating={restaurant.averageRating || 0} size="sm" showValue />
+                    <Badge variant={restaurant.averageRating >= 4 ? "success" : "primary"} size="sm">
+                      {restaurant.reviews?.length || 0} Reviews
+                    </Badge>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr 1fr",
+                    gap: "0.5rem",
+                    paddingTop: "1rem",
+                    borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                  }}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => navigate(`/adminrestaurants/${restaurant.restaurantID}`)}
+                    >
+                      View
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleEdit(restaurant)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => handleDelete(restaurant.restaurantID)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          ))}
+        </motion.div>
+
+        {/* Empty State */}
+        {restaurants.length === 0 && !error && (
+          <Card variant="outlined" padding="xl" style={{
+            textAlign: "center",
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <span style={{ fontSize: "4rem", display: "block", marginBottom: "1rem" }}>🏪</span>
+            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
+              No Restaurants Yet
+            </h3>
+            <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+              Get started by adding your first restaurant
+            </p>
+            <Button variant="primary" onClick={() => navigate('/add-restaurant')}>
+              Add Restaurant
+            </Button>
+          </Card>
+        )}
+      </div>
+
+      {/* Edit Modal */}
+      <Modal
+        isOpen={!!editingRestaurant}
+        onClose={() => setEditingRestaurant(null)}
+        title="Edit Restaurant"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setEditingRestaurant(null)}>Cancel</Button>
+            <Button variant="primary" onClick={handleUpdate} isLoading={isUpdating}>Save Changes</Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+          <Input
+            label="Restaurant Name"
+            value={editFormData.name}
+            onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+            placeholder="Enter restaurant name"
+            required
+          />
+          <Input
+            label="Location"
+            value={editFormData.location}
+            onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
+            placeholder="Enter location"
+            required
+          />
+          <Input
+            label="Contact Number"
+            value={editFormData.contactNumber}
+            onChange={(e) => setEditFormData({ ...editFormData, contactNumber: e.target.value })}
+            placeholder="Enter contact number"
+          />
+          <Textarea
+            label="Description"
+            value={editFormData.description}
+            onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+            placeholder="Enter description"
+            rows={3}
+          />
+        </div>
+      </Modal>
     </div>
   );
 };

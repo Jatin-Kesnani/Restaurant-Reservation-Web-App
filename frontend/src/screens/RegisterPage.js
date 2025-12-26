@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button, Input } from '../components/ui';
 
 const RegisterPage = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -13,6 +16,7 @@ const RegisterPage = () => {
 
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -21,6 +25,9 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
+    setMessage('');
+
     try {
       const response = await axios.post('http://localhost:5236/api/account/register', formData, {
         headers: {
@@ -29,157 +36,415 @@ const RegisterPage = () => {
       });
 
       if (response.status === 200 || response.status === 201) {
-        setMessage('Registration successful!');
+        setMessage('Account created successfully! Redirecting to login...');
         setIsSuccess(true);
+        setTimeout(() => navigate('/login'), 2000);
       } else {
-        setMessage('Registration failed.');
+        setMessage('Registration failed. Please try again.');
         setIsSuccess(false);
       }
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'An error occurred.';
-      setMessage(`Error: ${errorMsg}`);
+      const errorMsg = error.response?.data?.message || 'An error occurred during registration.';
+      setMessage(errorMsg);
       setIsSuccess(false);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const styles = {
-    container: {
-      maxWidth: '450px',
-      margin: '50px auto',
-      padding: '20px',
-      borderRadius: '10px',
-      boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-      backgroundColor: '#f9f9f9',
-      fontFamily: 'Arial, sans-serif',
-    },
-    title: {
-      textAlign: 'center',
-      marginBottom: '20px',
-      color: '#333',
-    },
-    inputContainer: {
-      marginBottom: '15px',
-    },
-    label: {
-      display: 'block',
-      marginBottom: '5px',
-      fontWeight: 'bold',
-      color: '#555',
-    },
-    input: {
-      width: '100%',
-      padding: '10px',
-      borderRadius: '5px',
-      border: '1px solid #ccc',
-      boxSizing: 'border-box',
-      outline: 'none',
-    },
-    inputFocus: {
-      border: '1px solid #007BFF',
-    },
-    button: {
-      width: '100%',
-      padding: '10px',
-      borderRadius: '5px',
-      border: 'none',
-      backgroundColor: '#007BFF',
-      color: '#fff',
-      fontWeight: 'bold',
-      cursor: 'pointer',
-      marginTop: '10px',
-      fontSize: '16px',
-    },
-    buttonHover: {
-      backgroundColor: '#0056b3',
-    },
-    message: {
-      marginTop: '20px',
-      textAlign: 'center',
-      fontSize: '14px',
-    },
+  const pageStyles = {
+    minHeight: '100vh',
+    display: 'flex',
+    background: '#030712',
+    position: 'relative',
+    overflow: 'hidden',
+  };
+
+  const leftPanelStyles = {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: '2rem',
+    position: 'relative',
+    zIndex: 1,
+    overflowY: 'auto',
+  };
+
+  const formContainerStyles = {
+    width: '100%',
+    maxWidth: '480px',
+    padding: '2.5rem',
+    background: 'rgba(17, 24, 39, 0.8)',
+    backdropFilter: 'blur(20px)',
+    borderRadius: '1.5rem',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(167, 139, 250, 0.1)',
+    border: '1px solid rgba(255, 255, 255, 0.08)',
+  };
+
+  const logoContainerStyles = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginBottom: '1.75rem',
+  };
+
+  const logoIconStyles = {
+    width: '72px',
+    height: '72px',
+    background: 'linear-gradient(135deg, #a78bfa 0%, #2dd4bf 100%)',
+    borderRadius: '1.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '2.25rem',
+    boxShadow: '0 0 30px rgba(167, 139, 250, 0.4)',
+    marginBottom: '1rem',
+  };
+
+  const titleStyles = {
+    fontFamily: "'Playfair Display', serif",
+    fontSize: '1.875rem',
+    fontWeight: '700',
+    color: '#f3f4f6',
+    marginBottom: '0.5rem',
+    textAlign: 'center',
+  };
+
+  const subtitleStyles = {
+    fontSize: '0.9rem',
+    color: '#9ca3af',
+    textAlign: 'center',
+    marginBottom: '1.5rem',
+  };
+
+  const formStyles = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1rem',
+  };
+
+  const rowStyles = {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '1rem',
+  };
+
+  const linkContainerStyles = {
+    textAlign: 'center',
+    marginTop: '1.5rem',
+    fontSize: '0.875rem',
+    color: '#9ca3af',
+  };
+
+  const linkStyles = {
+    color: '#2dd4bf',
+    fontWeight: '600',
+    textDecoration: 'none',
+    marginLeft: '0.25rem',
+  };
+
+  const messageStyles = {
+    padding: '0.875rem 1rem',
+    borderRadius: '0.75rem',
+    fontSize: '0.875rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    background: isSuccess ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+    border: `1px solid ${isSuccess ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+    color: isSuccess ? '#86efac' : '#fca5a5',
   };
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>Register</h2>
-      <form onSubmit={handleSubmit}>
-        <div style={styles.inputContainer}>
-          <label style={styles.label}>First Name:</label>
-          <input
-            type="text"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleInputChange}
-            required
-            style={styles.input}
-          />
-        </div>
-        <div style={styles.inputContainer}>
-          <label style={styles.label}>Last Name:</label>
-          <input
-            type="text"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleInputChange}
-            required
-            style={styles.input}
-          />
-        </div>
-        <div style={styles.inputContainer}>
-          <label style={styles.label}>Username:</label>
-          <input
-            type="text"
-            name="username"
-            value={formData.username}
-            onChange={handleInputChange}
-            required
-            style={styles.input}
-          />
-        </div>
-        <div style={styles.inputContainer}>
-          <label style={styles.label}>Email:</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleInputChange}
-            required
-            style={styles.input}
-          />
-        </div>
-        <div style={styles.inputContainer}>
-          <label style={styles.label}>Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleInputChange}
-            required
-            style={styles.input}
-          />
-        </div>
-        <button
-          type="submit"
-          style={styles.button}
-          onMouseOver={(e) => (e.target.style.backgroundColor = styles.buttonHover.backgroundColor)}
-          onMouseOut={(e) => (e.target.style.backgroundColor = styles.button.backgroundColor)}
-        >
-          Register
-        </button>
-      </form>
-      <p style={{ textAlign: 'center', marginTop: '10px' }}>
-        Already have an account? <Link to="/login">Login here</Link>.
-      </p>
-      {message && (
-        <div
+    <div style={pageStyles}>
+      {/* Animated Background Gradient Orbs */}
+      <motion.div
+        style={{
+          position: 'absolute',
+          width: '550px',
+          height: '550px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(167, 139, 250, 0.15) 0%, transparent 70%)',
+          top: '-150px',
+          left: '-100px',
+          filter: 'blur(40px)',
+        }}
+        animate={{
+          scale: [1, 1.2, 1],
+          opacity: [0.5, 0.8, 0.5],
+        }}
+        transition={{
+          duration: 9,
+          repeat: Infinity,
+          ease: 'easeInOut',
+        }}
+      />
+      <motion.div
+        style={{
+          position: 'absolute',
+          width: '480px',
+          height: '480px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(45, 212, 191, 0.12) 0%, transparent 70%)',
+          bottom: '-100px',
+          right: '-80px',
+          filter: 'blur(40px)',
+        }}
+        animate={{
+          scale: [1, 1.25, 1],
+          opacity: [0.4, 0.7, 0.4],
+        }}
+        transition={{
+          duration: 11,
+          repeat: Infinity,
+          ease: 'easeInOut',
+          delay: 0.5,
+        }}
+      />
+      <motion.div
+        style={{
+          position: 'absolute',
+          width: '250px',
+          height: '250px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, transparent 70%)',
+          top: '50%',
+          right: '25%',
+          filter: 'blur(30px)',
+        }}
+        animate={{
+          scale: [1, 1.3, 1],
+          y: [0, -25, 0],
+          x: [0, 20, 0],
+        }}
+        transition={{
+          duration: 8,
+          repeat: Infinity,
+          ease: 'easeInOut',
+          delay: 1,
+        }}
+      />
+
+      {/* Floating Particles */}
+      {[...Array(8)].map((_, i) => (
+        <motion.div
+          key={i}
           style={{
-            ...styles.message,
-            color: isSuccess ? 'green' : 'red',
+            position: 'absolute',
+            width: i % 2 === 0 ? '3px' : '5px',
+            height: i % 2 === 0 ? '3px' : '5px',
+            borderRadius: '50%',
+            background: i % 3 === 0 ? '#a78bfa' : i % 3 === 1 ? '#2dd4bf' : '#fbbf24',
+            left: `${10 + i * 12}%`,
+            top: `${15 + (i % 4) * 20}%`,
           }}
+          animate={{
+            y: [0, -40, 0],
+            opacity: [0.2, 0.7, 0.2],
+            scale: [1, 1.5, 1],
+          }}
+          transition={{
+            duration: 4 + i * 0.5,
+            repeat: Infinity,
+            ease: 'easeInOut',
+            delay: i * 0.4,
+          }}
+        />
+      ))}
+
+      {/* Main Content */}
+      <div style={leftPanelStyles}>
+        <motion.div
+          style={formContainerStyles}
+          initial={{ opacity: 0, y: 30, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
         >
-          {message}
-        </div>
-      )}
+          {/* Logo & Title */}
+          <div style={logoContainerStyles}>
+            <motion.div
+              style={logoIconStyles}
+              initial={{ scale: 0, rotate: 180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
+              whileHover={{ scale: 1.05, rotate: -5 }}
+            >
+              🍽️
+            </motion.div>
+            <motion.h1
+              style={titleStyles}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              Create Account
+            </motion.h1>
+            <motion.p
+              style={subtitleStyles}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4 }}
+            >
+              Join DineReserve and start booking tables today
+            </motion.p>
+          </div>
+
+          {/* Registration Form */}
+          <motion.form
+            style={formStyles}
+            onSubmit={handleSubmit}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.4 }}
+          >
+            {/* Name Row */}
+            <div style={rowStyles}>
+              <Input
+                label="First Name"
+                type="text"
+                name="firstName"
+                value={formData.firstName}
+                onChange={handleInputChange}
+                placeholder="John"
+                required
+                leftIcon={
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                }
+              />
+              <Input
+                label="Last Name"
+                type="text"
+                name="lastName"
+                value={formData.lastName}
+                onChange={handleInputChange}
+                placeholder="Doe"
+                required
+              />
+            </div>
+
+            <Input
+              label="Username"
+              type="text"
+              name="username"
+              value={formData.username}
+              onChange={handleInputChange}
+              placeholder="Choose a unique username"
+              required
+              leftIcon={
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94" />
+                </svg>
+              }
+            />
+
+            <Input
+              label="Email"
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              placeholder="your.email@example.com"
+              required
+              leftIcon={
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              }
+            />
+
+            <Input
+              label="Password"
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={handleInputChange}
+              placeholder="Create a strong password"
+              required
+              leftIcon={
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              }
+            />
+
+            <AnimatePresence>
+              {message && (
+                <motion.div
+                  style={messageStyles}
+                  initial={{ opacity: 0, y: -10, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: 'auto' }}
+                  exit={{ opacity: 0, y: -10, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {isSuccess ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                  )}
+                  {message}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              isLoading={isLoading}
+              style={{
+                marginTop: '0.5rem',
+                background: 'linear-gradient(135deg, #a78bfa 0%, #2dd4bf 100%)',
+              }}
+            >
+              Create Account
+            </Button>
+          </motion.form>
+
+          {/* Login Link */}
+          <motion.p
+            style={linkContainerStyles}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+          >
+            Already have an account?
+            <Link to="/login" style={linkStyles}>
+              Sign in
+            </Link>
+          </motion.p>
+
+          {/* Terms */}
+          <motion.p
+            style={{
+              ...linkContainerStyles,
+              marginTop: '1rem',
+              fontSize: '0.75rem',
+              color: '#6b7280',
+            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.7 }}
+          >
+            By creating an account, you agree to our Terms of Service and Privacy Policy
+          </motion.p>
+        </motion.div>
+      </div>
     </div>
   );
 };

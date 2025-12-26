@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button, Input, Textarea, Card, Badge, PageLoading } from "../../components/ui";
 
 const ViewRestaurantTables = ({ handleLogout }) => {
   const navigate = useNavigate();
@@ -23,34 +25,27 @@ const ViewRestaurantTables = ({ handleLogout }) => {
   const location = useLocation();
   const [username, setUsername] = useState(null);
   const [reservationID, setReservationID] = useState(null);
-  
+  const [waitlistStatus, setWaitlistStatus] = useState({});
+
   const fetchTables = useCallback(async () => {
     try {
-      const response = await fetch(
-        `http://localhost:5236/api/Tables/Restaurant/${restaurantID}`
-      );
+      const response = await fetch(`http://localhost:5236/api/Tables/Restaurant/${restaurantID}`);
       const data = await response.json();
       if (data.length > 0) {
         fetch(`http://localhost:5236/api/TableReservations/byUser/${userId}`)
-            .then((response) => response.json())
-            .then((reservations) => {
-                if (Array.isArray(reservations)) {
-                    const reservedTableIds = reservations.map((reservation) => reservation.tableID);
-                    const availableTables = data.filter((table) => 
-                        !reservedTableIds.includes(table.tableID)
-                    );
-                    setTables(availableTables);
-                } else {
-                    setTables(data); // Show all tables if response is not as expected
-                }
-            })
-            .catch((error) => {
-                console.error('Error fetching table reservations:', error);
-                setTables(data); // Show all tables in case of an error
-            });
+          .then((response) => response.json())
+          .then((reservations) => {
+            if (Array.isArray(reservations)) {
+              const reservedTableIds = reservations.map((r) => r.tableID);
+              const availableTables = data.filter((t) => !reservedTableIds.includes(t.tableID));
+              setTables(availableTables);
+            } else {
+              setTables(data);
+            }
+          })
+          .catch(() => setTables(data));
       }
     } catch (err) {
-      console.error("Error fetching tables:", err);
       setError("Failed to fetch tables.");
     } finally {
       setIsLoading(false);
@@ -63,19 +58,16 @@ const ViewRestaurantTables = ({ handleLogout }) => {
       const data = await response.json();
       setRestaurantData(data);
     } catch (err) {
-      console.error("Error fetching restaurant details:", err);
       setError("Failed to fetch restaurant details.");
     }
   }, [restaurantID]);
-
-  const [waitlistStatus, setWaitlistStatus] = useState({}); // Object to store waitlist status for each tableID
 
   const fetchWaitlistStatus = useCallback(async () => {
     try {
       const response = await fetch(`http://localhost:5236/api/WaitLists/by-user/${userId}`);
       const data = await response.json();
       const status = data.reduce((acc, entry) => {
-        acc[entry.tableID] = true; // Mark table as joined if found
+        acc[entry.tableID] = true;
         return acc;
       }, {});
       setWaitlistStatus(status);
@@ -83,7 +75,6 @@ const ViewRestaurantTables = ({ handleLogout }) => {
       console.error("Error fetching waitlist status:", error);
     }
   }, [userId]);
-
 
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
@@ -93,36 +84,20 @@ const ViewRestaurantTables = ({ handleLogout }) => {
     fetchTables();
     fetchRestaurantDetails();
     fetchWaitlistStatus();
-    
   }, [location.search, fetchTables, fetchRestaurantDetails, fetchWaitlistStatus]);
 
   const handleJoinWaitList = async (table) => {
     try {
-      const requestBody = {
-          tableID: table.tableID,
-          restaurantID: restaurantID,
-          userID: userId,
-      };
-
       const response = await fetch("http://localhost:5236/api/Waitlists", {
-          method: "POST",
-          headers: {
-              "Content-Type": "application/json-patch+json",
-          },
-          body: JSON.stringify(requestBody),
+        method: "POST",
+        headers: { "Content-Type": "application/json-patch+json" },
+        body: JSON.stringify({ tableID: table.tableID, restaurantID, userID: userId }),
       });
-
-      if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      // const result = await response.json();
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       alert("Successfully joined the waitlist");
       navigate('/user-home');
-      // Optionally update the waitlist data state here to reflect the new entry
-      // setWaitlistData((prev) => [...prev, result]); // Assuming `setWaitlistData` is available
     } catch (error) {
-        console.error("Error joining waitlist:", error);
+      console.error("Error joining waitlist:", error);
     }
   };
 
@@ -131,23 +106,16 @@ const ViewRestaurantTables = ({ handleLogout }) => {
       const response = await fetch(`http://localhost:5236/api/Tables/${tableID}`);
       const tableData = await response.json();
       const lastReservation = tableData.tableReservations[tableData.tableReservations.length - 1];
-      // console.log(lastReservation.reservationID);
       setReservationID(lastReservation.reservationID);
     } catch (err) {
-      console.error("Error fetching table reservation details:", err);
       setError("Failed to fetch table reservation details.");
     }
   };
 
-  const handleReserve = (table) => {
-    setSelectedTable(table);
-  };
+  const handleReserve = (table) => setSelectedTable(table);
 
   const handleSubmitReservation = async () => {
-    if (!selectedTable) {
-      console.error("No table selected for reservation.");
-      return;
-    }
+    if (!selectedTable) return;
 
     const { tableID, seatingCapacity } = selectedTable;
     const { reservationDate, startTime, endTime, partySize } = reservationDetails;
@@ -156,89 +124,48 @@ const ViewRestaurantTables = ({ handleLogout }) => {
       alert("Start time must be earlier than end time.");
       return;
     }
-
     if (partySize > seatingCapacity) {
       alert(`Party size cannot exceed seating capacity of ${seatingCapacity}.`);
       return;
     }
-
     if (reservationDate < today) {
       alert("Reservation date must be today or later.");
       return;
     }
 
     const reservationData = {
-      tableID: tableID,
+      tableID,
       userID: userId,
-      username: username,
+      username,
       restaurantID: parseInt(restaurantID, 10),
       restaurantName: restaurantData.name,
-      reservationDate: reservationDate,
-      startTime: startTime,
-      endTime: endTime,
-      partySize: partySize,
+      reservationDate,
+      startTime,
+      endTime,
+      partySize,
       specialRequests: reservationDetails.specialRequests,
-    };
-
-    const updatedTableData = {
-      seatingCapacity,
-      isAvailable: false,
     };
 
     try {
       setIsSubmitting(true);
-
-      const reservationResponse = await fetch(
-        "http://localhost:5236/api/TableReservations",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json-patch+json",
-          },
-          body: JSON.stringify(reservationData),
-        }
-      );
-
-      if (!reservationResponse.ok) {
-        const errorMessage = await reservationResponse.text();
-        throw new Error(
-          `Failed to create reservation. Server responded with: ${errorMessage}`
-        );
-      }
-
-      const updateTableResponse = await fetch(
-        `http://localhost:5236/api/Tables/${tableID}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(updatedTableData),
-        }
-      );
-
-      if (!updateTableResponse.ok) {
-        throw new Error("Failed to update table availability.");
-      }
-
-      // fetchTables();
-      // setSelectedTable(null);
-      setReservationDetails({
-        reservationDate: "",
-        startTime: "",
-        endTime: "",
-        partySize: 0,
-        specialRequests: "",
+      const reservationResponse = await fetch("http://localhost:5236/api/TableReservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json-patch+json" },
+        body: JSON.stringify(reservationData),
       });
-      setError(null);
 
-      // Fetch reservation details and show the order form
+      if (!reservationResponse.ok) throw new Error("Failed to create reservation.");
+
+      await fetch(`http://localhost:5236/api/Tables/${tableID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seatingCapacity, isAvailable: false }),
+      });
+
+      setReservationDetails({ reservationDate: "", startTime: "", endTime: "", partySize: 0, specialRequests: "" });
       await fetchTableReservationDetails(tableID);
-
-      // Show the order form after reservation is submitted
       setShowOrderForm(true);
     } catch (err) {
-      console.error("Error submitting reservation:", err);
       setError(`Error: ${err.message}`);
     } finally {
       setIsSubmitting(false);
@@ -247,383 +174,334 @@ const ViewRestaurantTables = ({ handleLogout }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setReservationDetails((prevDetails) => ({
-      ...prevDetails,
-      [name]: value,
-    }));
+    setReservationDetails((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleQuantityChange = (menuItemID, operation) => {
-    setOrderItems((prevItems) => {
-      const newQuantity =
-        operation === "increment" ? (prevItems[menuItemID] || 0) + 1 : Math.max(0, (prevItems[menuItemID] || 0) - 1);
-      return {
-        ...prevItems,
-        [menuItemID]: newQuantity,
-      };
-    });
+    setOrderItems((prev) => ({
+      ...prev,
+      [menuItemID]: operation === "increment" ? (prev[menuItemID] || 0) + 1 : Math.max(0, (prev[menuItemID] || 0) - 1),
+    }));
   };
 
   const handleSubmitOrder = async () => {
-    if (!reservationID || !selectedTable) {
-      console.error("Reservation or table details missing.");
-      return;
-    }
+    if (!reservationID || !selectedTable) return;
     try {
-      // Create order
-      const orderData = {
-        userID: userId,
-        restaurantID: restaurantID,
-        tableID: selectedTable.tableID,
-        reservationID: reservationID,
-        orderDate: new Date().toISOString(),
-      };
-
       const orderResponse = await fetch("http://localhost:5236/api/Orders", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(orderData),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userID: userId,
+          restaurantID,
+          tableID: selectedTable.tableID,
+          reservationID,
+          orderDate: new Date().toISOString(),
+        }),
       });
 
-      if (!orderResponse.ok) {
-        throw new Error("Failed to create order.");
-      }
-
+      if (!orderResponse.ok) throw new Error("Failed to create order.");
       const { orderID } = await orderResponse.json();
 
-      // Add items to order if quantity >= 1
       for (let itemID in orderItems) {
-        const quantity = orderItems[itemID];
-        if (quantity > 0) {
-          const orderItemData = {
-            orderID: orderID,
-            menuItemID: itemID,
-            quantity: quantity,
-          };
-
-          const orderItemResponse = await fetch("http://localhost:5236/api/OrderItems", {
+        if (orderItems[itemID] > 0) {
+          await fetch("http://localhost:5236/api/OrderItems", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(orderItemData),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderID, menuItemID: itemID, quantity: orderItems[itemID] }),
           });
-
-          if (!orderItemResponse.ok) {
-            throw new Error("Failed to add order items.");
-          }
         }
       }
-      //
-      fetchTables(); 
+
+      fetchTables();
       setSelectedTable(null);
-      // 
       alert("Order submitted successfully.");
       navigate('/user-home');
     } catch (err) {
-      console.error("Error submitting order:", err);
       setError(`Error: ${err.message}`);
     }
   };
 
-  const styles = {
-    container: {
-      display: "flex",
-      flexDirection: "column", // Stack navbar and main content vertically
-      minHeight: "100vh",
-      fontFamily: "Arial, sans-serif",
-      backgroundColor: "#f5f5f5",
-    },
-    navBar: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      backgroundColor: "#007BFF",
-      padding: "10px 20px",
-      color: "white",
-      boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-      position: "sticky", // Makes navbar stick to the top
-      top: 0, // Ensures it stays at the top
-      zIndex: 1000, // Keeps it above other elements
-    },
-    navLinks: {
-      display: "flex",
-      gap: "20px",
-    },
-    navLink: {
-      color: "white",
-      textDecoration: "none",
-      fontWeight: "bold",
-      fontSize: "16px",
-    },
-    logoutButton: {
-      backgroundColor: "#ff4d4d",
-      border: "none",
-      color: "white",
-      padding: "8px 16px",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "16px",
-    },
-    mainContent: {
-      flex: 1,
-      padding: "20px",
-    },
-    header: {
-      fontSize: "24px",
-      fontWeight: "bold",
-      marginBottom: "20px",
-      color: "#333",
-    },
-    tableCard: {
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-      padding: "15px",
-      marginBottom: "15px",
-      backgroundColor: "white",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    tableDetails: {
-      fontSize: "16px",
-      color: "#555",
-    },
-    reserveButton: {
-      padding: "10px 15px",
-      backgroundColor: "#007BFF",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "14px",
-    },
-    JoinWaitListButton: {
-      padding: "10px 15px",
-      backgroundColor: "green",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "14px",
-    },
-    formContainer: {
-      marginTop: "15px",
-      backgroundColor: "#fff",
-      padding: "20px",
-      borderRadius: "8px",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-    },
-    formInput: {
-      width: "100%",
-      padding: "8px",
-      margin: "10px 0",
-      borderRadius: "4px",
-      border: "1px solid #ddd",
-    },
-    submitButton: {
-      padding: "10px 15px",
-      backgroundColor: "#28a745",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "14px",
-    },
-    orderForm: {
-      marginTop: "15px",
-      backgroundColor: "#fff",
-      padding: "20px",
-      borderRadius: "8px",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-    },
-    menuItemCard: {
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-      padding: "15px",
-      marginBottom: "10px",
-      backgroundColor: "white",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    menuItemDetails: {
-      fontSize: "16px",
-      color: "#555",
-    },
-    quantityButton: {
-      padding: "5px 10px",
-      backgroundColor: "#f0f0f0",
-      border: "1px solid #ddd",
-      borderRadius: "5px",
-      cursor: "pointer",
-      fontSize: "14px",
-    },
+  const pageStyles = {
+    minHeight: "100vh",
+    background: "#030712",
   };
 
-  if (isLoading) {
-    return <div style={styles.container}>Loading...</div>;
-  }
+  const navbarStyles = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 2rem",
+    background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
+    boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+    backdropFilter: "blur(10px)",
+    position: "sticky",
+    top: 0,
+    zIndex: 1000,
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+  };
 
-  if (error) {
-    return <div style={styles.container}>Error: {error}</div>;
-  }
+  const contentStyles = {
+    maxWidth: "1000px",
+    margin: "0 auto",
+    padding: "2rem",
+  };
+
+  if (isLoading) return <PageLoading message="Loading available tables..." />;
 
   return (
-    <div style={styles.container}>
+    <div style={pageStyles}>
       {/* Navbar */}
-      <nav style={styles.navBar}>
-        <div style={styles.navLinks}>
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault(); // Prevent the default anchor behavior
-              navigate("/user-home"); // Navigate to the desired route
-            }}
-            style={styles.navLink}
-          >
-            Home
-          </a>
-          <a href="#about" style={styles.navLink}>About Us</a>
-          <a href="#contact" style={styles.navLink}>Contact Us</a>
-        </div>
-        <button onClick={handleLogout} style={styles.logoutButton}>Logout</button>
-      </nav>
+      <motion.nav style={navbarStyles} initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+        <motion.button
+          style={{
+            color: "rgba(255, 255, 255, 0.9)",
+            background: "transparent",
+            border: "none",
+            padding: "0.625rem 1.25rem",
+            borderRadius: "12px",
+            fontWeight: "500",
+            cursor: "pointer",
+          }}
+          whileHover={{ background: "rgba(255,255,255,0.2)" }}
+          onClick={() => navigate("/user-home")}
+        >
+          Home
+        </motion.button>
+        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+      </motion.nav>
 
-      {/* Main Content */}
-      <div style={styles.mainContent}>
-        <h1 style={styles.header}>Available Tables</h1>
-        {tables.length > 0 ? (
-          tables.map((table) => (
-            <div key={table.tableID} style={styles.tableCard}>
-              <div>
-                <p style={styles.tableDetails}>Table Number: {table.tableID}</p>
-                <p style={styles.tableDetails}>
-                  Seating Capacity: {table.seatingCapacity}
-                </p>
-              </div>
-              {table.isAvailable ? (
-                <button
-                  style={styles.reserveButton}
-                  onClick={() => handleReserve(table)}
+      <div style={contentStyles}>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ marginBottom: "2rem" }}
+        >
+          <h1 style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "2rem",
+            fontWeight: "700",
+            color: "#f3f4f6",
+            marginBottom: "0.5rem",
+          }}>
+            Available Tables
+          </h1>
+          <p style={{ color: "#9ca3af" }}>
+            Select a table to make your reservation at {restaurantData?.name || "the restaurant"}
+          </p>
+        </motion.div>
+
+        {/* Tables Grid */}
+        {error && (
+          <div style={{
+            marginBottom: "1.5rem",
+            padding: "1rem",
+            background: "rgba(239, 68, 68, 0.1)",
+            borderRadius: "12px",
+            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <p style={{ color: "#ef4444", textAlign: "center" }}>{error}</p>
+          </div>
+        )}
+
+        <div style={{ display: "grid", gap: "1rem", marginBottom: "2rem" }}>
+          {tables.length > 0 ? (
+            tables.map((table, index) => (
+              <motion.div
+                key={table.tableID}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "1rem",
+                    padding: "1.5rem",
+                    background: "rgba(17, 24, 39, 0.8)",
+                    backdropFilter: "blur(10px)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: "16px",
+                    boxShadow: "0 0 20px rgba(45, 212, 191, 0.1)",
+                    transition: "all 0.3s ease",
+                  }}
                 >
-                  Reserve
-                </button>
-              ) : waitlistStatus[table.tableID] ? (
-                <p>Already Joined</p>
-              ) : (
-                <button
-                  style={styles.JoinWaitListButton}
-                  onClick={() => handleJoinWaitList(table)}
-                >
-                  Join Wait List
-                </button>
-              )}
+                  <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                    <div style={{
+                      width: "50px",
+                      height: "50px",
+                      background: table.isAvailable
+                        ? "linear-gradient(135deg, rgba(45, 212, 191, 0.3) 0%, rgba(45, 212, 191, 0.1) 100%)"
+                        : "linear-gradient(135deg, rgba(251, 191, 36, 0.3) 0%, rgba(251, 191, 36, 0.1) 100%)",
+                      borderRadius: "12px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "1.5rem",
+                      border: table.isAvailable
+                        ? "1px solid rgba(45, 212, 191, 0.3)"
+                        : "1px solid rgba(251, 191, 36, 0.3)",
+                    }}>
+                      🪑
+                    </div>
+                    <div>
+                      <h3 style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem" }}>
+                        Table #{table.tableID}
+                      </h3>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <span style={{ fontSize: "0.875rem", color: "#9ca3af" }}>
+                          Seats {table.seatingCapacity}
+                        </span>
+                        <Badge variant={table.isAvailable ? "success" : "warning"} size="sm">
+                          {table.isAvailable ? "Available" : "Reserved"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                  {table.isAvailable ? (
+                    <Button variant="primary" onClick={() => handleReserve(table)}>
+                      Reserve Now
+                    </Button>
+                  ) : waitlistStatus[table.tableID] ? (
+                    <Badge variant="info" size="md">Already on Waitlist</Badge>
+                  ) : (
+                    <Button variant="warning" onClick={() => handleJoinWaitList(table)}>
+                      Join Waitlist
+                    </Button>
+                  )}
+                </div>
+              </motion.div>
+            ))
+          ) : (
+            <div style={{
+              textAlign: "center",
+              padding: "3rem",
+              background: "rgba(17, 24, 39, 0.8)",
+              backdropFilter: "blur(10px)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderRadius: "16px",
+            }}>
+              <span style={{ fontSize: "3rem", marginBottom: "1rem", display: "block" }}>🍽️</span>
+              <p style={{ color: "#9ca3af" }}>No tables available at the moment.</p>
             </div>
-          ))
-        ) : (
-          <p style={styles.tableDetails}>No tables available.</p>
-        )}
+          )}
+        </div>
 
-        {selectedTable && (
-          <div style={styles.formContainer}>
-            <h3>Reserve Table {selectedTable.tableID}</h3>
-            <label>Date:</label>
-            <input
-              type="date"
-              name="reservationDate"
-              style={styles.formInput}
-              value={reservationDetails.reservationDate}
-              onChange={handleChange}
-              min={today} // Set the minimum date to today
-            />
-            <label>Start Time:</label>
-            <input
-              type="time"
-              name="startTime"
-              style={styles.formInput}
-              value={reservationDetails.startTime}
-              onChange={handleChange}
-            />
-            <label>End Time:</label>
-            <input
-              type="time"
-              name="endTime"
-              style={styles.formInput}
-              value={reservationDetails.endTime}
-              onChange={handleChange}
-            />
-            <label>Party Size:</label>
-            <input
-              type="number"
-              name="partySize"
-              style={styles.formInput}
-              value={reservationDetails.partySize || ""}
-              onChange={handleChange}
-              min="1"
-            />
-            <label>Special Requests:</label>
-            <textarea
-              name="specialRequests"
-              style={styles.formInput}
-              value={reservationDetails.specialRequests}
-              onChange={handleChange}
-            />
-            <button
-              style={{
-                ...styles.submitButton,
-                opacity: isSubmitting ? 0.6 : 1,
-                cursor: isSubmitting ? "not-allowed" : "pointer",
-              }}
-              onClick={handleSubmitReservation}
-              disabled={isSubmitting}
+        {/* Reservation Form */}
+        <AnimatePresence>
+          {selectedTable && !showOrderForm && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
             >
-              {isSubmitting ? "Submitting..." : "Submit Reservation"}
-            </button>
-          </div>
-        )}
-
-        {selectedTable && showOrderForm && restaurantData && (
-          <div style={styles.orderForm}>
-            <h3>Order Menu for Table {selectedTable.tableID} </h3>
-            {restaurantData.menuItems.map((item) => (
-              <div key={item.menuItemID} style={styles.menuItemCard}>
-                <div>
-                  <p style={styles.menuItemDetails}>
-                    <strong>{item.name}</strong>
-                  </p>
-                  <p style={styles.menuItemDetails}>{item.description}</p>
-                  <p style={styles.menuItemDetails}>PKR {item.price}</p>
-                </div>
-                <div>
-                  <button
-                    style={styles.quantityButton}
-                    onClick={() => handleQuantityChange(item.menuItemID, "decrement")}
-                  >
-                    -
-                  </button>
-                  <span style={{ margin: "0 10px" }}>
-                    {orderItems[item.menuItemID] || 0}
-                  </span>
-                  <button
-                    style={styles.quantityButton}
-                    onClick={() => handleQuantityChange(item.menuItemID, "increment")}
-                  >
-                    +
-                  </button>
+              <div style={{
+                marginBottom: "2rem",
+                padding: "2rem",
+                background: "rgba(17, 24, 39, 0.8)",
+                backdropFilter: "blur(10px)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                borderRadius: "16px",
+                boxShadow: "0 0 30px rgba(167, 139, 250, 0.2)",
+              }}>
+                <h2 style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "1.5rem",
+                  fontWeight: "600",
+                  color: "#f3f4f6",
+                  marginBottom: "1.5rem",
+                }}>
+                  Reserve Table #{selectedTable.tableID}
+                </h2>
+                <div style={{ display: "grid", gap: "1.25rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
+                    <Input label="Date" type="date" name="reservationDate" value={reservationDetails.reservationDate} onChange={handleChange} required />
+                    <Input label="Start Time" type="time" name="startTime" value={reservationDetails.startTime} onChange={handleChange} required />
+                    <Input label="End Time" type="time" name="endTime" value={reservationDetails.endTime} onChange={handleChange} required />
+                    <Input label="Party Size" type="number" name="partySize" min="1" max={selectedTable.seatingCapacity} value={reservationDetails.partySize || ""} onChange={handleChange} required />
+                  </div>
+                  <Textarea label="Special Requests" name="specialRequests" placeholder="Any dietary requirements or special occasions?" value={reservationDetails.specialRequests} onChange={handleChange} rows={3} />
+                  <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+                    <Button variant="secondary" onClick={() => setSelectedTable(null)}>Cancel</Button>
+                    <Button variant="success" onClick={handleSubmitReservation} isLoading={isSubmitting}>Confirm Reservation</Button>
+                  </div>
                 </div>
               </div>
-            ))}
-            <button style={styles.submitButton} onClick={handleSubmitOrder}>
-              Submit Order
-            </button>
-          </div>
-        )}
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Order Form */}
+        <AnimatePresence>
+          {selectedTable && showOrderForm && restaurantData && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <div style={{
+                padding: "2rem",
+                background: "rgba(17, 24, 39, 0.8)",
+                backdropFilter: "blur(10px)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                borderRadius: "16px",
+                boxShadow: "0 0 30px rgba(251, 191, 36, 0.2)",
+              }}>
+                <h2 style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "1.5rem",
+                  fontWeight: "600",
+                  color: "#f3f4f6",
+                  marginBottom: "0.5rem",
+                }}>
+                  Pre-Order Your Meal
+                </h2>
+                <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+                  Add items to your order for Table #{selectedTable.tableID}
+                </p>
+                <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
+                  {restaurantData.menuItems.map((item) => (
+                    <motion.div
+                      key={item.menuItemID}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "1rem",
+                        background: "rgba(17, 24, 39, 0.6)",
+                        borderRadius: "12px",
+                        border: orderItems[item.menuItemID] > 0
+                          ? "2px solid rgba(45, 212, 191, 0.5)"
+                          : "1px solid rgba(255, 255, 255, 0.08)",
+                      }}
+                      whileHover={{ scale: 1.01 }}
+                    >
+                      <div>
+                        <h4 style={{ fontWeight: "600", color: "#f3f4f6" }}>{item.name}</h4>
+                        <p style={{ fontSize: "0.875rem", color: "#9ca3af" }}>{item.description}</p>
+                        <p style={{ fontWeight: "600", color: "#2dd4bf", marginTop: "0.25rem" }}>PKR {item.price}</p>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <Button variant="secondary" size="sm" onClick={() => handleQuantityChange(item.menuItemID, "decrement")}>-</Button>
+                        <span style={{ fontWeight: "600", minWidth: "24px", textAlign: "center", color: "#f3f4f6" }}>{orderItems[item.menuItemID] || 0}</span>
+                        <Button variant="secondary" size="sm" onClick={() => handleQuantityChange(item.menuItemID, "increment")}>+</Button>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+                <Button variant="success" size="lg" fullWidth onClick={handleSubmitOrder}>
+                  Submit Order
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+    </div>
   );
 };
 

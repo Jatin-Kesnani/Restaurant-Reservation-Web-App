@@ -1,150 +1,273 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import axios from 'axios';
+import { Button, Input, Textarea, Card } from '../../components/ui';
 
-const AddRestaurant = ({ handleLogout }) => {
-  const [restaurantData, setRestaurantData] = useState({
+const AdminAddRestaurant = ({ handleLogout }) => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
     name: '',
     location: '',
     description: '',
-    contactNumber: ''
+    contactNumber: '',
   });
-  const [responseMessage, setResponseMessage] = useState("");
+  const [message, setMessage] = useState('');
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
-    setRestaurantData({
-      ...restaurantData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
+    setMessage('');
 
     try {
-      await axios.post('http://localhost:5236/api/Restaurants', restaurantData, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
+      const response = await axios.post('http://localhost:5236/api/Restaurants', formData, {
+        headers: { 'Content-Type': 'application/json' },
       });
-      setResponseMessage("Restaurant added successfully!");
-      setRestaurantData({ name: '', location: '', description: '', contactNumber: '' }); // Reset form
+
+      if (response.status === 200 || response.status === 201) {
+        setMessage('Restaurant added successfully!');
+        setIsSuccess(true);
+        setFormData({ name: '', location: '', description: '', contactNumber: '' });
+        setTimeout(() => navigate('/admin-home'), 1500);
+      } else {
+        setMessage('Failed to add restaurant. Please try again.');
+        setIsSuccess(false);
+      }
     } catch (error) {
-      setResponseMessage("Failed to add restaurant.");
+      setMessage('An error occurred while adding the restaurant.');
+      setIsSuccess(false);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const styles = {
-    container: {
-      padding: '20px',
-      textAlign: 'center',
-      fontFamily: 'Arial, sans-serif',
-      maxWidth: '500px',
-      margin: 'auto',
-      boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-      borderRadius: '10px',
-      backgroundColor: '#f9f9f9'
-    },
-    header: {
-      color: '#333',
-      marginBottom: '20px'
-    },
-    form: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '15px'
-    },
-    label: {
-      textAlign: 'left',
-      fontWeight: 'bold',
-      color: '#555'
-    },
-    input: {
-      padding: '10px',
-      borderRadius: '5px',
-      border: '1px solid #ccc',
-      fontSize: '16px',
-      width: '100%'
-    },
-    button: {
-      padding: '10px 20px',
-      borderRadius: '5px',
-      border: 'none',
-      fontSize: '16px',
-      fontWeight: 'bold',
-      cursor: 'pointer',
-      backgroundColor: '#4CAF50',
-      color: 'white'
-    },
-    logoutButton: {
-      backgroundColor: '#ff4d4d',
-      color: 'white',
-      marginBottom: '20px'
-    },
-    message: {
-      marginTop: '20px',
-      fontSize: '16px',
-      color: '#007BFF'
-    }
+  const pageStyles = {
+    minHeight: '100vh',
+    background: '#030712',
+  };
+
+  const navbarStyles = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '1rem 2rem',
+    background: 'linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 'var(--z-sticky)',
+    backdropFilter: 'blur(10px)',
+    boxShadow: '0 0 30px rgba(45, 212, 191, 0.3)',
+  };
+
+  const brandStyles = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.75rem',
+    color: '#f3f4f6',
+    cursor: 'pointer',
+  };
+
+  const contentStyles = {
+    maxWidth: '600px',
+    margin: '0 auto',
+    padding: '2rem',
+  };
+
+  const messageStyles = {
+    padding: '0.875rem 1rem',
+    borderRadius: 'var(--radius-lg)',
+    fontSize: '0.875rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    background: isSuccess ? 'rgba(45, 212, 191, 0.2)' : 'rgba(251, 191, 36, 0.2)',
+    border: `1px solid ${isSuccess ? 'rgba(45, 212, 191, 0.4)' : 'rgba(251, 191, 36, 0.4)'}`,
+    color: isSuccess ? '#2dd4bf' : '#fbbf24',
+    backdropFilter: 'blur(10px)',
   };
 
   return (
-    <div style={styles.container}>
-      <button onClick={handleLogout} style={{ ...styles.button, ...styles.logoutButton }}>
-        Logout
-      </button>
-      <h1 style={styles.header}>Add a New Restaurant</h1>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <div>
-          <label style={styles.label}>Name</label>
-          <input
-            type="text"
-            name="name"
-            value={restaurantData.name}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
+    <div style={pageStyles}>
+      {/* Navbar */}
+      <motion.nav
+        style={navbarStyles}
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+      >
+        <motion.div
+          style={brandStyles}
+          onClick={() => navigate('/admin-home')}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          <div style={{
+            width: '40px',
+            height: '40px',
+            background: 'linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)',
+            borderRadius: 'var(--radius-lg)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.25rem',
+            boxShadow: '0 0 30px rgba(45, 212, 191, 0.3)',
+          }}>
+            🍽️
+          </div>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: '700', fontSize: '1.125rem', color: '#f3f4f6' }}>
+              DineReserve
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>Admin Portal</div>
+          </div>
+        </motion.div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Button variant="secondary" onClick={() => navigate('/admin-home')}>
+            Back to Dashboard
+          </Button>
+          <Button variant="danger" onClick={handleLogout}>
+            Logout
+          </Button>
         </div>
-        <div>
-          <label style={styles.label}>Location</label>
-          <input
-            type="text"
-            name="location"
-            value={restaurantData.location}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <div>
-          <label style={styles.label}>Description</label>
-          <input
-            type="text"
-            name="description"
-            value={restaurantData.description}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <div>
-          <label style={styles.label}>Contact Number</label>
-          <input
-            type="text"
-            name="contactNumber"
-            value={restaurantData.contactNumber}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <button type="submit" style={styles.button}>
-          Add Restaurant
-        </button>
-      </form>
-      {responseMessage && <p style={styles.message}>{responseMessage}</p>}
+      </motion.nav>
+
+      <div style={contentStyles}>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ marginBottom: '2rem', textAlign: 'center' }}
+        >
+          <h1 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '2rem',
+            fontWeight: '700',
+            color: '#f3f4f6',
+            marginBottom: '0.5rem',
+          }}>
+            Add New Restaurant
+          </h1>
+          <p style={{ color: '#9ca3af' }}>
+            Fill in the details to register a new restaurant
+          </p>
+        </motion.div>
+
+        {/* Form Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card variant="elevated" padding="xl" style={{
+            background: 'rgba(17, 24, 39, 0.8)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            backdropFilter: 'blur(10px)',
+            boxShadow: '0 0 30px rgba(45, 212, 191, 0.3)',
+          }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <Input
+                label="Restaurant Name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Enter restaurant name"
+                required
+                leftIcon={
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
+                }
+              />
+
+              <Input
+                label="Location"
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                placeholder="Enter restaurant location"
+                required
+                leftIcon={
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                }
+              />
+
+              <Input
+                label="Contact Number"
+                name="contactNumber"
+                value={formData.contactNumber}
+                onChange={handleChange}
+                placeholder="Enter contact number"
+                required
+                leftIcon={
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                }
+              />
+
+              <Textarea
+                label="Description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                placeholder="Enter restaurant description"
+                rows={4}
+              />
+
+              {message && (
+                <motion.div
+                  style={messageStyles}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {isSuccess ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                  )}
+                  {message}
+                </motion.div>
+              )}
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                isLoading={isLoading}
+                leftIcon={
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                }
+              >
+                Add Restaurant
+              </Button>
+            </form>
+          </Card>
+        </motion.div>
+      </div>
     </div>
   );
 };
 
-export default AddRestaurant;
+export default AdminAddRestaurant;

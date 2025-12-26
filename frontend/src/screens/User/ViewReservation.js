@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
+import { Button, Card, Modal, Badge, PageLoading } from '../../components/ui';
 
 const ViewReservation = ({ handleLogout }) => {
-  const navigate = useNavigate(); // Initialize the navigate function
-  const { userId } = useParams(); // Extract userId from URL
+  const navigate = useNavigate();
+  const { userId } = useParams();
   const [reservations, setReservations] = useState([]);
-  const [selectedOrder, setSelectedOrder] = useState(null); // State for selected order
-  const [showModal, setShowModal] = useState(false); // State for showing modal
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchReservations = async () => {
@@ -16,9 +19,10 @@ const ViewReservation = ({ handleLogout }) => {
         setReservations(response.data);
       } catch (error) {
         console.error('Error fetching reservations:', error);
+      } finally {
+        setIsLoading(false);
       }
     };
-
     fetchReservations();
   }, [userId]);
 
@@ -27,8 +31,6 @@ const ViewReservation = ({ handleLogout }) => {
       const response = await axios.get(`http://localhost:5236/api/Orders/byReservation/${tableReservationId}`);
       setSelectedOrder(response.data);
       setShowModal(true);
-      console.log(response.data);
-
     } catch (error) {
       console.error('Error fetching order details:', error);
     }
@@ -37,264 +39,311 @@ const ViewReservation = ({ handleLogout }) => {
   const handleDeleteReservation = async (reservationId, tableId) => {
     try {
       const tableResponse = await fetch(`http://localhost:5236/api/Tables/${tableId}`);
-      if (!tableResponse.ok) {
-        throw new Error("Failed to fetch table details");
-      }
+      if (!tableResponse.ok) throw new Error("Failed to fetch table details");
       const tableData = await tableResponse.json();
-      
-      // await axios.delete(`http://localhost:5236/api/TableReservations/${reservationId}`);
-      // After deletion, remove the reservation from the state to update the UI
-      
-      const reservationResponse = await fetch(`http://localhost:5236/api/TableReservations/${reservationId}`, {
-        method: "DELETE",
-      });
-      if (!reservationResponse.ok) {
-        throw new Error("Failed to cancel the reservation");
-      }
-      
-      setReservations(reservations.filter(reservation => reservation.tableReservationID !== reservationId));
 
-      
+      const reservationResponse = await fetch(`http://localhost:5236/api/TableReservations/${reservationId}`, { method: "DELETE" });
+      if (!reservationResponse.ok) throw new Error("Failed to cancel the reservation");
 
-      const tableUpdateResponse = await fetch(`http://localhost:5236/api/Tables/${tableId}`, {
+      setReservations(reservations.filter(r => r.tableReservationID !== reservationId));
+
+      await fetch(`http://localhost:5236/api/Tables/${tableId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json-patch+json",
-        },
-        body: JSON.stringify({
-          seatingCapacity: tableData.seatingCapacity,
-          isAvailable: true,
-        }),
+        headers: { "Content-Type": "application/json-patch+json" },
+        body: JSON.stringify({ seatingCapacity: tableData.seatingCapacity, isAvailable: true }),
       });
-      if (!tableUpdateResponse.ok) {
-        throw new Error("Failed to update table availability");
-      }
 
-      alert('Reservation deleted successfully');
+      alert('Reservation cancelled successfully');
     } catch (error) {
-      console.error('Error deleting reservation:', error);
-      alert('Failed to delete reservation');
+      alert('Failed to cancel reservation');
     }
   };
 
-  const closeModal = () => {
-    setShowModal(false);
-    setSelectedOrder(null);
+  const pageStyles = {
+    minHeight: "100vh",
+    background: "#030712",
   };
 
-  return (
-    <div style={styles.container}>
-      {/* Navbar */}
-      <nav style={styles.navBar}>
-        <div style={styles.navLinks}>
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault(); // Prevent the default anchor behavior
-              navigate("/user-home"); // Navigate to the desired route
-            }}
-            style={styles.navLink}
-          >
-            Home
-          </a>
-          <a href="#about" style={styles.navLink}>About Us</a>
-          <a href="#contact" style={styles.navLink}>Contact Us</a>
-        </div>
-        <button onClick={handleLogout} style={styles.logoutButton}>Logout</button>
-      </nav>
-
-      {/* Main Content */}
-      <div style={styles.mainContent}>
-        <h2 style={styles.heading}>Your Reservations</h2>
-        <div style={styles.cardContainer}>
-          {reservations.length > 0 ? (
-            reservations.map((reservation) => (
-              <div key={reservation.tableReservationID} style={styles.card}>
-                <h3 style={styles.cardTitle}>Restaurant Name: {reservation.restaurantName}</h3>
-                <p style={styles.cardText}>Date: {reservation.reservationDate}</p>
-                <p style={styles.cardText}>Time: {reservation.startTime} - {reservation.endTime}</p>
-                <p style={styles.cardText}>Party Size: {reservation.partySize}</p>
-                <p style={styles.cardText}>Special Requests: {reservation.specialRequests}</p>
-                <div style={styles.buttonContainer}>
-                  <button 
-                    onClick={() => handleViewOrder(reservation.tableReservationID)} 
-                    style={styles.viewOrderButton}
-                  >
-                    View Order
-                  </button>
-                  <button
-                    onClick={() => handleDeleteReservation(reservation.tableReservationID, reservation.tableID)}
-                    style={styles.deleteButton}
-                  >
-                    Delete Reservation
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p style={styles.noReservations}>No reservations found.</p>
-          )}
-        </div>
-      </div>
-
-      {/* Modal for Order Details */}
-      {showModal && selectedOrder && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
-            <h3>Order Details for Reservation</h3>
-            <p><strong>Restaurant Name:</strong> {selectedOrder[0].restaurantName}</p>
-            <p><strong>Order Date:</strong> {new Date(selectedOrder[0].orderDate).toLocaleString()}</p>
-            <p><strong>Total Amount:</strong> PKR {selectedOrder[0].totalAmount}</p>
-            <p><strong>Order Status:</strong> {selectedOrder[0].orderStatus}</p>
-            <h4>Order Items:</h4>
-            <ul>
-              {/* Check if orderItems exists and is an array */}
-              {Array.isArray(selectedOrder[0].orderItems) && selectedOrder[0].orderItems.length > 0 ? (
-                selectedOrder[0].orderItems.map(item => (
-                  <li key={item.orderItemID}>
-                    <strong>{item.menuItemName}</strong> (x{item.quantity})
-                  </li>
-                ))
-              ) : (
-                <p>No items found in the order.</p>
-              )}
-            </ul>
-            <button onClick={closeModal} style={styles.closeModalButton}>Close</button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const styles = {
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    minHeight: "100vh",
-    fontFamily: "Arial, sans-serif",
-    backgroundColor: "#f5f5f5",
-  },
-  navBar: {
+  const navbarStyles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#007BFF",
-    padding: "10px 20px",
-    color: "white",
-    boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+    padding: "1rem 2rem",
+    background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
+    boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+    backdropFilter: "blur(10px)",
     position: "sticky",
     top: 0,
     zIndex: 1000,
-  },
-  navLinks: {
-    display: "flex",
-    gap: "20px",
-  },
-  navLink: {
-    color: "white",
-    textDecoration: "none",
-    fontWeight: "bold",
-    fontSize: "16px",
-  },
-  logoutButton: {
-    backgroundColor: "#ff4d4d",
-    border: "none",
-    color: "white",
-    padding: "8px 16px",
-    borderRadius: "5px",
-    cursor: "pointer",
-    fontSize: "16px",
-  },
-  mainContent: {
-    flex: 1,
-    padding: "20px",
-  },
-  heading: {
-    textAlign: "center",
-    marginBottom: "20px",
-  },
-  cardContainer: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "20px",
-    justifyContent: "center",
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #ddd",
-    borderRadius: "8px",
-    padding: "15px",
-    width: "300px",
-    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-  },
-  cardTitle: {
-    fontSize: "18px",
-    fontWeight: "bold",
-    marginBottom: "10px",
-  },
-  cardText: {
-    margin: "5px 0",
-    fontSize: "14px",
-    color: "#555",
-  },
-  noReservations: {
-    textAlign: "center",
-    fontSize: "16px",
-    color: "#888",
-  },
-  viewOrderButton: {
-    backgroundColor: "#28a745",
-    color: "white",
-    padding: "8px 16px",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-    marginTop: "10px",
-  },
-  deleteButton: {
-    backgroundColor: "#dc3545",
-    color: "white",
-    padding: "8px 16px",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-    marginTop: "10px",
-    marginLeft: "10px",
-  },
-  buttonContainer: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  modalOverlay: {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 2000, // Ensure modal is on top of other elements
-  },
-  modal: {
-    backgroundColor: "white",
-    padding: "30px", // Increased padding for better spacing
-    borderRadius: "12px", // Rounded corners for a softer look
-    boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)",
-    minWidth: "400px",
-  },
-  closeModalButton: {
-    backgroundColor: "#007BFF",
-    color: "white",
-    padding: "10px 20px",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-    marginTop: "20px",
-  },
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+  };
+
+  const contentStyles = {
+    maxWidth: "1200px",
+    margin: "0 auto",
+    padding: "2rem",
+  };
+
+  if (isLoading) return <PageLoading message="Loading your reservations..." />;
+
+  return (
+    <div style={pageStyles}>
+      {/* Navbar */}
+      <motion.nav style={navbarStyles} initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+        <motion.button
+          style={{
+            color: "rgba(255, 255, 255, 0.9)",
+            background: "transparent",
+            border: "none",
+            padding: "0.625rem 1.25rem",
+            borderRadius: "12px",
+            fontWeight: "500",
+            cursor: "pointer",
+          }}
+          whileHover={{ background: "rgba(255,255,255,0.2)" }}
+          onClick={() => navigate("/user-home")}
+        >
+          Home
+        </motion.button>
+        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+      </motion.nav>
+
+      <div style={contentStyles}>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ marginBottom: "2rem" }}
+        >
+          <h1 style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "2rem",
+            fontWeight: "700",
+            color: "#f3f4f6",
+            marginBottom: "0.5rem",
+          }}>
+            My Reservations
+          </h1>
+          <p style={{ color: "#9ca3af" }}>
+            View and manage your upcoming restaurant reservations
+          </p>
+        </motion.div>
+
+        {/* Reservations Grid */}
+        {reservations.length > 0 ? (
+          <motion.div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))",
+              gap: "1.5rem",
+            }}
+            initial="hidden"
+            animate="visible"
+            variants={{
+              hidden: { opacity: 0 },
+              visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+            }}
+          >
+            {reservations.map((reservation, index) => (
+              <motion.div
+                key={reservation.tableReservationID}
+                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
+              >
+                <div style={{
+                  overflow: "hidden",
+                  borderRadius: "16px",
+                  background: "rgba(17, 24, 39, 0.8)",
+                  backdropFilter: "blur(10px)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  boxShadow: "0 0 20px rgba(45, 212, 191, 0.1)",
+                  transition: "all 0.3s ease",
+                }}>
+                  {/* Card Header */}
+                  <div style={{
+                    height: "80px",
+                    background: `linear-gradient(135deg, #2dd4bf 0%, #a78bfa 50%, #fbbf24 100%)`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    position: "relative",
+                  }}>
+                    <span style={{ fontSize: "2rem" }}>🍽️</span>
+                    <Badge
+                      variant="success"
+                      style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}
+                    >
+                      Confirmed
+                    </Badge>
+                  </div>
+
+                  {/* Card Content */}
+                  <div style={{ padding: "1.5rem" }}>
+                    <h3 style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "1.25rem",
+                      fontWeight: "700",
+                      color: "#f3f4f6",
+                      marginBottom: "1rem",
+                    }}>
+                      {reservation.restaurantName}
+                    </h3>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "1rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        {reservation.reservationDate}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        {reservation.startTime} - {reservation.endTime}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        Party of {reservation.partySize}
+                      </div>
+                      {reservation.specialRequests && (
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", color: "#9ca3af", fontSize: "0.875rem", marginTop: "0.5rem" }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginTop: "2px" }}>
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                            <line x1="16" y1="13" x2="8" y2="13" />
+                            <line x1="16" y1="17" x2="8" y2="17" />
+                            <polyline points="10 9 9 9 8 9" />
+                          </svg>
+                          <span style={{ fontStyle: "italic" }}>{reservation.specialRequests}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: "flex", gap: "0.75rem", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleViewOrder(reservation.tableReservationID)}
+                        style={{ flex: 1 }}
+                      >
+                        View Order
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDeleteReservation(reservation.tableReservationID, reservation.tableID)}
+                        style={{ flex: 1 }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        ) : (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div style={{
+              textAlign: "center",
+              padding: "3rem",
+              background: "rgba(17, 24, 39, 0.8)",
+              backdropFilter: "blur(10px)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderRadius: "16px",
+            }}>
+              <span style={{ fontSize: "4rem", display: "block", marginBottom: "1rem" }}>📅</span>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
+                No Reservations Yet
+              </h3>
+              <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+                You haven't made any reservations. Browse restaurants to book your table!
+              </p>
+              <Button variant="primary" onClick={() => navigate('/user-home')}>
+                Browse Restaurants
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </div>
+
+      {/* Order Details Modal */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => { setShowModal(false); setSelectedOrder(null); }}
+        title="Order Details"
+        size="md"
+      >
+        {selectedOrder && selectedOrder[0] && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "1rem",
+              background: "rgba(17, 24, 39, 0.6)",
+              borderRadius: "12px",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+            }}>
+              <div>
+                <p style={{ fontSize: "0.875rem", color: "#9ca3af" }}>Restaurant</p>
+                <p style={{ fontWeight: "600", color: "#f3f4f6" }}>{selectedOrder[0].restaurantName}</p>
+              </div>
+              <Badge variant={selectedOrder[0].orderStatus === "Pending" ? "warning" : "success"}>
+                {selectedOrder[0].orderStatus}
+              </Badge>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              <div>
+                <p style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Order Date</p>
+                <p style={{ fontWeight: "500", color: "#d1d5db" }}>{new Date(selectedOrder[0].orderDate).toLocaleDateString()}</p>
+              </div>
+              <div>
+                <p style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Total Amount</p>
+                <p style={{ fontWeight: "700", color: "#2dd4bf", fontSize: "1.125rem" }}>PKR {selectedOrder[0].totalAmount}</p>
+              </div>
+            </div>
+
+            <div>
+              <p style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.75rem" }}>Order Items</p>
+              {Array.isArray(selectedOrder[0].orderItems) && selectedOrder[0].orderItems.length > 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                  {selectedOrder[0].orderItems.map(item => (
+                    <div
+                      key={item.orderItemID}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        padding: "0.75rem 1rem",
+                        background: "rgba(17, 24, 39, 0.6)",
+                        borderRadius: "8px",
+                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                      }}
+                    >
+                      <span style={{ fontWeight: "500", color: "#d1d5db" }}>{item.menuItemName}</span>
+                      <Badge variant="primary" size="sm">x{item.quantity}</Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ color: "#9ca3af", textAlign: "center", padding: "1rem" }}>No items in this order.</p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
 };
 
 export default ViewReservation;

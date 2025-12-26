@@ -1,310 +1,40 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button, Input, Textarea, Card, Modal, StarRating, Badge, PageLoading } from "../../components/ui";
 
 const AdminViewRestaurant = ({ handleLogout }) => {
+  const navigate = useNavigate();
+  const { restaurantID } = useParams();
+
+  // Core state
+  const [restaurant, setRestaurant] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [tables, setTables] = useState([]);
+  const [showReviews, setShowReviews] = useState(false);
+
+  // Reservation popup state
   const [reservationDetails, setReservationDetails] = useState(null);
   const [showPopup, setShowPopup] = useState(false);
 
-  const viewReservationDetails = async (tableID) => {
-    try {
-      // First API call: Get table information with reservation details
-      const tableResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`);
-      if (!tableResponse.ok) {
-        throw new Error("Failed to fetch table details");
-      }
-      const tableData = await tableResponse.json();
-  
-      // Assuming tableData has reservationID
-      const reservationID = tableData.tableReservations[0]?.reservationID;
-  
-      if (!reservationID) {
-        alert("No reservation found for this table.");
-        return;
-      }
-  
-      // Second API call: Get detailed reservation information
-      const reservationResponse = await fetch(
-        `http://localhost:5236/api/TableReservations/${reservationID}`
-      );
-      if (!reservationResponse.ok) {
-        throw new Error("Failed to fetch reservation details");
-      }
-  
-      const reservationData = await reservationResponse.json();
-      setReservationDetails(reservationData); // Store the reservation details in state
-      setShowPopup(true); // Display the popup with the details
-    } catch (err) {
-      alert(err.message);
-    }
-  };
+  // Menu item state
+  const [newMenuItem, setNewMenuItem] = useState({ name: "", description: "", price: 0 });
+  const [editItem, setEditItem] = useState(null);
+  const [editValues, setEditValues] = useState({ name: "", description: "", price: "" });
 
-  const ReservationPopup = ({ reservationDetails, onClose }) => {
-    return (
-      <div style={popupStyles.overlay}>
-        <div style={popupStyles.popup}>
-          <h3>Reservation Details</h3>
-          {/* <p><strong>Reservation ID:</strong> {reservationDetails?.tableReservationID}</p> */}
-          <p><strong>Table Number:</strong> {reservationDetails?.tableID}</p>
-          <p><strong>Restaurant Name: {reservationDetails?.restaurantName}</strong></p>
-          <p><strong>User: {reservationDetails?.username}</strong></p>
-          
-          {/* <p><strong>Restaurant ID:</strong> {reservationDetails?.restaurantID}</p> */}
-          {/* <p><strong>Username:</strong> {reservationDetails?.username}</p> */}
-          <p><strong>Reservation Date:</strong> {reservationDetails?.reservationDate}</p>
-          <p><strong>Start Time:</strong> {reservationDetails?.startTime}</p>
-          <p><strong>End Time:</strong> {reservationDetails?.endTime}</p>
-          <p><strong>Party Size:</strong> {reservationDetails?.partySize}</p>
-          <p><strong>Special Requests:</strong> {reservationDetails?.specialRequests}</p>
-          <button onClick={onClose} style={popupStyles.closeButton}>Close</button>
-        </div>
-      </div>
-    );
-  };
+  // Table state
+  const [newTable, setNewTable] = useState({ seatingCapacity: 0, isAvailable: true });
+  const [currentEditingTable, setCurrentEditingTable] = useState(null);
+  const [editingTableValues, setEditingTableValues] = useState({ seatingCapacity: 0 });
 
-  const popupStyles = {
-    overlay: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 1000,
-    },
-    popup: {
-      backgroundColor: "#fff",
-      padding: "20px",
-      borderRadius: "8px",
-      width: "400px",
-      maxWidth: "90%",
-      boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
-    },
-    closeButton: {
-      marginTop: "20px",
-      padding: "8px 12px",
-      backgroundColor: "#007BFF",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-    },
-  };
-
-  const handleCancelReservation = async (tableID) => {
-    try {
-      // Step 1: Fetch table details to get the reservationID
-      const tableResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`);
-      if (!tableResponse.ok) {
-        throw new Error("Failed to fetch table details");
-      }
-      const tableData = await tableResponse.json();
-  
-      // Get the reservationID from the table's reservation
-      const reservationID = tableData.tableReservations[0]?.reservationID;
-      if (!reservationID) {
-        alert("No reservation found for this table.");
-        return;
-      }
-  
-      // Step 2: Delete the reservation using the reservationID
-      const reservationResponse = await fetch(`http://localhost:5236/api/TableReservations/${reservationID}`, {
-        method: "DELETE",
-      });
-      if (!reservationResponse.ok) {
-        throw new Error("Failed to cancel the reservation");
-      }
-  
-      // Step 3: Update the table's availability to true
-      const tableUpdateResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json-patch+json",
-        },
-        body: JSON.stringify({
-          seatingCapacity: tableData.seatingCapacity,
-          isAvailable: true,
-        }),
-      });
-      if (!tableUpdateResponse.ok) {
-        throw new Error("Failed to update table availability");
-      }
-  
-      // Optionally, update local state or UI to reflect changes
-      alert("Reservation canceled and table is now available.");
-      setTables((prevTables) =>
-        prevTables.map((table) =>
-          table.tableID === tableID
-            ? { ...table, isAvailable: true, tableReservations: [] }
-            : table
-        )
-      );
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-  
-  const handleDeleteTable = async (tableID) => {
-    try {
-      const response = await fetch(`http://localhost:5236/api/Tables/${tableID}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        throw new Error("Failed to delete table");
-      }
-      alert("Table deleted successfully.");
-      setTables((prevTables) =>
-        prevTables.filter((table) => table.tableID !== tableID)
-      );
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-  
-  const [editItem, setEditItem] = useState(null); // State to handle the item being edited
-  const [editValues, setEditValues] = useState({ name: "", description: "", price: "" }); // State for edit form values
-  
-  const handleEditClick = (item) => {
-    setEditItem(item);
-    setEditValues({
-      name: item.name,
-      description: item.description,
-      price: item.price,
-    });
-  };
-  
-  const handleSave = async () => {
-    try {
-      const response = await fetch(
-        `http://localhost:5236/api/MenuItems/${editItem.menuItemID}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json-patch+json",
-          },
-          body: JSON.stringify(editValues),
-        }
-      );
-      if (!response.ok) {
-        throw new Error("Failed to update menu item.");
-      }
-
-      // Update state after successful edit
-      setRestaurant((prevRestaurant) => ({
-        ...prevRestaurant,
-        menuItems: prevRestaurant.menuItems.map((menuItem) =>
-          menuItem.menuItemID === editItem.menuItemID
-            ? { ...menuItem, ...editValues }
-            : menuItem
-        ),
-      }));
-
-      // Close the popup
-      setEditItem(null);
-    } catch (error) {
-      alert(error.message);
-    }
-  };
-
-  const [currentEditingTable, setCurrentEditingTable] = useState(null); // The table being edited
-  const [editingTableValues, setEditingTableValues] = useState({
-    seatingCapacity: 0,
-  }); // Values being edited
-  const openTableEditPopup = (table) => {
-    setCurrentEditingTable(table); // Set the current table being edited
-    setEditingTableValues({
-      seatingCapacity: table.seatingCapacity, // Load current seatingCapacity
-    });
-  };
-  
-  const saveEditedTable = async () => {
-    if (!currentEditingTable) return;
-  
-    try {
-      const response = await fetch(`http://localhost:5236/api/Tables/${currentEditingTable.tableID}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          seatingCapacity: parseInt(editingTableValues.seatingCapacity, 10),
-          isAvailable: currentEditingTable.isAvailable, // Keep isAvailable unchanged
-        }),
-      });
-  
-      if (!response.ok) {
-        throw new Error("Failed to update table.");
-      }
-  
-      // Update state after saving
-      setTables((prevTables) =>
-        prevTables.map((table) =>
-          table.tableID === currentEditingTable.tableID
-            ? { ...table, seatingCapacity: parseInt(editingTableValues.seatingCapacity, 10) }
-            : table
-        )
-      );
-  
-      setCurrentEditingTable(null); // Close popup
-    } catch (error) {
-      alert(error.message);
-    }
-  };
-
+  // View order state
   const [ViewOrderIsModalOpen, setViewOrderIsModalOpen] = useState(false);
   const [ViewOrderDetails, setViewOrderDetails] = useState(null);
   const [ViewOrderLoading, setViewOrderLoading] = useState(false);
   const [ViewOrderError, setViewOrderError] = useState(null);
 
-  // Fetch order details
-  const handleViewOrderClick = async (ViewOrderTableID) => {
-    setViewOrderLoading(true);
-    setViewOrderError(null);
-
-    try {
-      const response = await fetch(`http://localhost:5236/api/Orders/table/${ViewOrderTableID}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch order details");
-      }
-      const data = await response.json();
-      setViewOrderDetails(data);
-    } catch (err) {
-      setViewOrderError(err.message);
-    } finally {
-      setViewOrderLoading(false);
-      setViewOrderIsModalOpen(true); // Open modal regardless of success
-    }
-  };
-
-  // Close modal
-  const handleCloseModal = () => {
-    setViewOrderIsModalOpen(false);
-    setViewOrderDetails(null);
-    setViewOrderError(null);
-  };
-
-
-
-
-
-  const { restaurantID } = useParams();
-  const [restaurant, setRestaurant] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [tables, setTables] = useState([]);
-  const [newMenuItem, setNewMenuItem] = useState({
-    name: "",
-    description: "",
-    price: 0,
-  });
-  const [newTable, setNewTable] = useState({
-    seatingCapacity: 0,
-    isAvailable: true,
-  });
-  const [showReviews, setShowReviews] = useState(false);
-
+  // Fetch restaurant details
   useEffect(() => {
     const fetchRestaurantDetails = async () => {
       try {
@@ -332,17 +62,91 @@ const AdminViewRestaurant = ({ handleLogout }) => {
     fetchRestaurantDetails();
   }, [restaurantID]);
 
+  // Reservation handlers
+  const viewReservationDetails = async (tableID) => {
+    try {
+      const tableResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`);
+      if (!tableResponse.ok) {
+        throw new Error("Failed to fetch table details");
+      }
+      const tableData = await tableResponse.json();
+      const reservationID = tableData.tableReservations[0]?.reservationID;
+
+      if (!reservationID) {
+        alert("No reservation found for this table.");
+        return;
+      }
+
+      const reservationResponse = await fetch(
+        `http://localhost:5236/api/TableReservations/${reservationID}`
+      );
+      if (!reservationResponse.ok) {
+        throw new Error("Failed to fetch reservation details");
+      }
+
+      const reservationData = await reservationResponse.json();
+      setReservationDetails(reservationData);
+      setShowPopup(true);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleCancelReservation = async (tableID) => {
+    if (!window.confirm("Are you sure you want to cancel this reservation?")) return;
+
+    try {
+      const tableResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`);
+      if (!tableResponse.ok) {
+        throw new Error("Failed to fetch table details");
+      }
+      const tableData = await tableResponse.json();
+      const reservationID = tableData.tableReservations[0]?.reservationID;
+
+      if (!reservationID) {
+        alert("No reservation found for this table.");
+        return;
+      }
+
+      const reservationResponse = await fetch(`http://localhost:5236/api/TableReservations/${reservationID}`, {
+        method: "DELETE",
+      });
+      if (!reservationResponse.ok) {
+        throw new Error("Failed to cancel the reservation");
+      }
+
+      const tableUpdateResponse = await fetch(`http://localhost:5236/api/Tables/${tableID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json-patch+json" },
+        body: JSON.stringify({
+          seatingCapacity: tableData.seatingCapacity,
+          isAvailable: true,
+        }),
+      });
+      if (!tableUpdateResponse.ok) {
+        throw new Error("Failed to update table availability");
+      }
+
+      alert("Reservation canceled and table is now available.");
+      setTables((prevTables) =>
+        prevTables.map((table) =>
+          table.tableID === tableID
+            ? { ...table, isAvailable: true, tableReservations: [] }
+            : table
+        )
+      );
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // Menu item handlers
   const handleAddMenuItem = async () => {
     try {
       const response = await fetch("http://localhost:5236/api/MenuItems", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          restaurantID: restaurantID,
-          ...newMenuItem,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restaurantID: restaurantID, ...newMenuItem }),
       });
 
       if (!response.ok) {
@@ -360,17 +164,68 @@ const AdminViewRestaurant = ({ handleLogout }) => {
     }
   };
 
+  const handleEditClick = (item) => {
+    setEditItem(item);
+    setEditValues({ name: item.name, description: item.description, price: item.price });
+  };
+
+  const handleSaveMenuItem = async () => {
+    try {
+      const response = await fetch(
+        `http://localhost:5236/api/MenuItems/${editItem.menuItemID}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json-patch+json" },
+          body: JSON.stringify(editValues),
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Failed to update menu item.");
+      }
+
+      setRestaurant((prevRestaurant) => ({
+        ...prevRestaurant,
+        menuItems: prevRestaurant.menuItems.map((menuItem) =>
+          menuItem.menuItemID === editItem.menuItemID
+            ? { ...menuItem, ...editValues }
+            : menuItem
+        ),
+      }));
+      setEditItem(null);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const handleDeleteMenuItem = async (menuItemID) => {
+    if (!window.confirm("Are you sure you want to delete this menu item?")) return;
+
+    try {
+      const response = await fetch(`http://localhost:5236/api/MenuItems/${menuItemID}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete menu item.");
+      }
+
+      setRestaurant((prevRestaurant) => ({
+        ...prevRestaurant,
+        menuItems: prevRestaurant.menuItems.filter(
+          (menuItem) => menuItem.menuItemID !== menuItemID
+        ),
+      }));
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // Table handlers
   const handleAddTable = async () => {
     try {
       const response = await fetch("http://localhost:5236/api/Tables", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          restaurantID: restaurantID,
-          ...newTable,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restaurantID: restaurantID, ...newTable }),
       });
 
       if (!response.ok) {
@@ -385,7 +240,88 @@ const AdminViewRestaurant = ({ handleLogout }) => {
     }
   };
 
+  const openTableEditPopup = (table) => {
+    setCurrentEditingTable(table);
+    setEditingTableValues({ seatingCapacity: table.seatingCapacity });
+  };
+
+  const saveEditedTable = async () => {
+    if (!currentEditingTable) return;
+
+    try {
+      const response = await fetch(`http://localhost:5236/api/Tables/${currentEditingTable.tableID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          seatingCapacity: parseInt(editingTableValues.seatingCapacity, 10),
+          isAvailable: currentEditingTable.isAvailable,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update table.");
+      }
+
+      setTables((prevTables) =>
+        prevTables.map((table) =>
+          table.tableID === currentEditingTable.tableID
+            ? { ...table, seatingCapacity: parseInt(editingTableValues.seatingCapacity, 10) }
+            : table
+        )
+      );
+      setCurrentEditingTable(null);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const handleDeleteTable = async (tableID) => {
+    if (!window.confirm("Are you sure you want to delete this table?")) return;
+
+    try {
+      const response = await fetch(`http://localhost:5236/api/Tables/${tableID}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete table");
+      }
+      alert("Table deleted successfully.");
+      setTables((prevTables) => prevTables.filter((table) => table.tableID !== tableID));
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // View order handlers
+  const handleViewOrderClick = async (ViewOrderTableID) => {
+    setViewOrderLoading(true);
+    setViewOrderError(null);
+
+    try {
+      const response = await fetch(`http://localhost:5236/api/Orders/table/${ViewOrderTableID}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch order details");
+      }
+      const data = await response.json();
+      setViewOrderDetails(data);
+    } catch (err) {
+      setViewOrderError(err.message);
+    } finally {
+      setViewOrderLoading(false);
+      setViewOrderIsModalOpen(true);
+    }
+  };
+
+  const handleCloseOrderModal = () => {
+    setViewOrderIsModalOpen(false);
+    setViewOrderDetails(null);
+    setViewOrderError(null);
+  };
+
+  // Review handlers
   const handleDeleteReview = async (reviewID) => {
+    if (!window.confirm("Are you sure you want to delete this review?")) return;
+
     try {
       const response = await fetch(`http://localhost:5236/api/Reviews/${reviewID}`, {
         method: "DELETE",
@@ -395,652 +331,792 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         throw new Error("Failed to delete review");
       }
 
-      // Remove the deleted review from the state
       setRestaurant((prevRestaurant) => ({
         ...prevRestaurant,
-        reviews: prevRestaurant.reviews.filter(
-          (review) => review.reviewID !== reviewID
-        ),
+        reviews: prevRestaurant.reviews.filter((review) => review.reviewID !== reviewID),
       }));
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const styles = {
-    container: {
-      fontFamily: "Arial, sans-serif",
-      padding: "20px",
-      backgroundColor: "#f5f5f5",
-      minHeight: "100vh",
-    },
-    headerContainer: {
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: "20px",
-    },
-    header: {
-      fontSize: "24px",
-      fontWeight: "bold",
-      color: "#333",
-    },
-    section: {
-      marginBottom: "20px",
-      padding: "15px",
-      backgroundColor: "white",
-      border: "1px solid #ddd",
-      borderRadius: "8px",
-    },
-    sectionHeader: {
-      fontSize: "20px",
-      fontWeight: "bold",
-      marginBottom: "10px",
-      color: "#007BFF",
-    },
-    detailText: {
-      fontSize: "16px",
-      color: "#555",
-    },
-    menuItem: {
-      fontSize: "16px",
-      marginBottom: "8px",
-      display: "flex",
-      justifyContent: "space-between",
-    },
-    button: {
-      padding: "10px 15px",
-      backgroundColor: "#007BFF",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-    },
-    deleteButton: {
-      padding: "5px 10px",
-      backgroundColor: "#FF4D4D",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      marginTop: "10px",
-    },
-    input: {
-      padding: "8px",
-      margin: "5px",
-      border: "1px solid #ddd",
-      borderRadius: "5px",
-    },
-    reviewCard: {
-      padding: "10px",
-      marginBottom: "10px",
-      backgroundColor: "#f9f9f9",
-      border: "1px solid #ddd",
-      borderRadius: "5px",
-    },
-    reviewText: {
-      fontSize: "14px",
-      color: "#555",
-    },
-    reservationButton: {
-      padding: "8px 12px",
-      backgroundColor: "#007BFF",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      marginRight: "5px",
-    },
-    ViewOrderButton: {
-      padding: "8px 12px",
-      backgroundColor: "green",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-      marginRight: "5px",
-    },
-    ModalOverlay: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 1000,
-    },
-    ModalContent: {
-      backgroundColor: "#fff",
-      padding: "20px",
-      borderRadius: "8px",
-      width: "500px",
-      maxWidth: "90%",
-      textAlign: "left",
-    },
-    CloseButton: {
-      backgroundColor: "#ff4d4f",
-      color: "#fff",
-      border: "none",
-      borderRadius: "5px",
-      padding: "5px 10px",
-      cursor: "pointer",
-    },
-    cancelButton: {
-      padding: "8px 12px",
-      backgroundColor: "#FF4D4D",
-      color: "white",
-      border: "none",
-      borderRadius: "5px",
-      cursor: "pointer",
-    },
-    tableCard: {
-      padding: "10px",
-      marginBottom: "10px",
-      backgroundColor: "#f9f9f9",
-      border: "1px solid #ddd",
-      borderRadius: "5px",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    LogoutButton: {
-      padding: "10px 15px",
-      borderRadius: "5px",
-      margin: "5px",
-      cursor: "pointer",
-      fontWeight: "bold",
-    },
+  // Styles
+  const pageStyles = {
+    minHeight: "100vh",
+    background: "#030712",
+  };
+
+  const navbarStyles = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "1rem 2rem",
+    background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+    position: "sticky",
+    top: 0,
+    zIndex: "var(--z-sticky)",
+    backdropFilter: "blur(10px)",
+    boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+  };
+
+  const brandStyles = {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
+    color: "#f3f4f6",
+    cursor: "pointer",
+  };
+
+  const contentStyles = {
+    maxWidth: "1400px",
+    margin: "0 auto",
+    padding: "2rem",
+  };
+
+  const sectionStyles = {
+    marginBottom: "2rem",
+  };
+
+  const sectionTitleStyles = {
+    fontFamily: "var(--font-display)",
+    fontSize: "1.5rem",
+    fontWeight: "700",
+    color: "#f3f4f6",
+    marginBottom: "1rem",
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
+  };
+
+  const gridStyles = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+    gap: "1rem",
+  };
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
   };
 
   if (isLoading) {
-    return <div style={styles.container}>Loading...</div>;
+    return (
+      <div style={pageStyles}>
+        <PageLoading message="Loading restaurant details..." />
+      </div>
+    );
   }
 
   if (error) {
-    return <div style={styles.container}>Error: {error}</div>;
+    return (
+      <div style={pageStyles}>
+        <div style={contentStyles}>
+          <Card variant="outlined" padding="xl" style={{
+            textAlign: "center",
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <span style={{ fontSize: "3rem", display: "block", marginBottom: "1rem" }}>⚠️</span>
+            <h2 style={{ color: "#fbbf24", marginBottom: "0.5rem" }}>Error</h2>
+            <p style={{ color: "#d1d5db" }}>{error}</p>
+            <Button variant="primary" onClick={() => navigate("/admin-home")} style={{ marginTop: "1rem" }}>
+              Back to Dashboard
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div style={styles.container}>
-      <button onClick={handleLogout} style={{ ...styles.LogoutButton, backgroundColor: "#ff4d4d" }}>
-        Logout
-      </button>
-      <div style={styles.headerContainer}>
-        <h1 style={styles.header}>{restaurant?.name || "Restaurant Details"}</h1>
-      </div>
-      {/* Details Section */}
-      <div style={styles.section}>
-        <h2 style={styles.sectionHeader}>Details</h2>
-        <p style={styles.detailText}>Location: {restaurant?.location}</p>
-        <p style={styles.detailText}>Contact: {restaurant?.contactNumber}</p>
-        <p style={styles.detailText}>Description: {restaurant?.description}</p>
-        <p style={styles.detailText}>
-          Average Rating: {restaurant?.averageRating}
-        </p>
-      </div>
-
-      {/* Menu Items Section */}
-      <div style={styles.section}>
-        <h2 style={styles.sectionHeader}>Menu Items</h2>
-        {restaurant?.menuItems?.length > 0 ? (
-          restaurant.menuItems.map((item) => (
-            <div
-              key={item.menuItemID}
-              style={{
-                ...styles.menuItem,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "10px",
-                borderBottom: "1px solid #ccc",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-                <span style={{ fontSize: "16px", fontWeight: "500" }}>{item.name}</span>
-                <span style={{ fontSize: "16px", fontWeight: "500" }}>{item.description}</span>
-                <span style={{ fontSize: "16px", fontWeight: "500", color: "#4CAF50" }}>
-                  PKR {item.price}
-                </span>
-              </div>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button
-                  style={{
-                    backgroundColor: "red",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "5px 10px",
-                    cursor: "pointer",
-                    marginLeft: "10px",
-                  }}
-                  onClick={async () => {
-                    try {
-                      // DELETE request API
-                      const response = await fetch(`http://localhost:5236/api/MenuItems/${item.menuItemID}`, {
-                        method: "DELETE",
-                      });
-                      if (!response.ok) {
-                        throw new Error("Failed to delete menu item.");
-                      }
-
-                      // Update state after deletion
-                      setRestaurant((prevRestaurant) => ({
-                        ...prevRestaurant,
-                        menuItems: prevRestaurant.menuItems.filter(
-                          (menuItem) => menuItem.menuItemID !== item.menuItemID
-                        ),
-                      }));
-                    } catch (error) {
-                      alert(error.message);
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-                <button
-                  style={{
-                    backgroundColor: "#007BFF",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "5px 10px",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => handleEditClick(item)}
-                >
-                  Edit
-                </button>
-              </div>
+    <div style={pageStyles}>
+      {/* Navbar */}
+      <motion.nav
+        style={navbarStyles}
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+      >
+        <motion.div
+          style={brandStyles}
+          onClick={() => navigate("/admin-home")}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          <div style={{
+            width: "40px",
+            height: "40px",
+            background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
+            borderRadius: "var(--radius-lg)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "1.25rem",
+            boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
+          }}>
+            🍽️
+          </div>
+          <div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: "1.125rem", color: "#f3f4f6" }}>
+              DineReserve
             </div>
-          ))
-        ) : (
-          <p style={styles.detailText}>No menu items available.</p>
-        )}
-        {/* Edit Popup Modal */}
-        {editItem && (
-          <div
+            <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Admin Portal</div>
+          </div>
+        </motion.div>
+        <div style={{ display: "flex", gap: "0.75rem" }}>
+          <Button variant="secondary" onClick={() => navigate("/admin-home")}>
+            Back to Dashboard
+          </Button>
+          <Button variant="danger" onClick={handleLogout}>
+            Logout
+          </Button>
+        </div>
+      </motion.nav>
+
+      <div style={contentStyles}>
+        {/* Restaurant Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ marginBottom: "2rem" }}
+        >
+          <Card
+            variant="default"
+            padding="xl"
             style={{
-              position: "fixed",
-              top: "0",
-              left: "0",
-              width: "100%",
-              height: "100%",
-              backgroundColor: "rgba(0, 0, 0, 0.5)",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 1000,
+              background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
+              color: "#f3f4f6",
+              boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
             }}
           >
-            <div
-              style={{
-                backgroundColor: "white",
-                padding: "20px",
-                borderRadius: "8px",
-                width: "400px",
-                boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.2)",
-              }}
-            >
-              <h2>Edit Menu Item</h2>
-              <div style={{ marginBottom: "15px" }}>
-                <label style={{ display: "block", marginBottom: "5px" }}>Name:</label>
-                <input
-                  type="text"
-                  value={editValues.name}
-                  onChange={(e) =>
-                    setEditValues((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "8px",
-                    border: "1px solid #ccc",
-                    borderRadius: "4px",
-                  }}
-                />
-              </div>
-              <div style={{ marginBottom: "15px" }}>
-                <label style={{ display: "block", marginBottom: "5px" }}>Description:</label>
-                <input
-                  type="text"
-                  value={editValues.description}
-                  onChange={(e) =>
-                    setEditValues((prev) => ({ ...prev, description: e.target.value }))
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "8px",
-                    border: "1px solid #ccc",
-                    borderRadius: "4px",
-                  }}
-                />
-              </div>
-              <div style={{ marginBottom: "15px" }}>
-                <label style={{ display: "block", marginBottom: "5px" }}>Price:</label>
-                <input
-                  type="number"
-                  value={editValues.price}
-                  onChange={(e) =>
-                    setEditValues((prev) => ({ ...prev, price: e.target.value }))
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "8px",
-                    border: "1px solid #ccc",
-                    borderRadius: "4px",
-                  }}
-                />
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                <button
-                  onClick={() => setEditItem(null)}
-                  style={{
-                    backgroundColor: "#ccc",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "8px 15px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  style={{
-                    backgroundColor: "#007BFF",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "8px 15px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-        <h3>Add Menu Item</h3>
-        <input
-          type="text"
-          placeholder="Name"
-          style={styles.input}
-          value={newMenuItem.name}
-          onChange={(e) =>
-            setNewMenuItem({ ...newMenuItem, name: e.target.value })
-          }
-        />
-        <input
-          type="text"
-          placeholder="Description"
-          style={styles.input}
-          value={newMenuItem.description}
-          onChange={(e) =>
-            setNewMenuItem({ ...newMenuItem, description: e.target.value })
-          }
-        />
-        <input
-          type="number"
-          placeholder="Price"
-          style={styles.input}
-          value={newMenuItem.price}
-          onChange={(e) =>
-            setNewMenuItem({ ...newMenuItem, price: e.target.value })
-          }
-        />
-        <button style={styles.button} onClick={handleAddMenuItem}>
-          Add Menu Item
-        </button>
-      </div>
-
-      {/* Tables Section */}
-      <div style={styles.section}>
-        <h2 style={styles.sectionHeader}>Tables</h2>
-        {tables.length > 0 ? (
-          tables.map((table) => (
-            <div key={table.tableID} style={styles.tableCard}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" }}>
               <div>
-                <p style={styles.detailText}>Table Number: {table.tableID}</p>
-                <p style={styles.detailText}>
-                  Seating Capacity: {table.seatingCapacity}
-                </p>
-                <p style={styles.detailText}>
-                  Status: {table.isAvailable ? "Available" : "Reserved"}
-                </p>
-              </div>
-              {!table.isAvailable && (
-                <div>
-                  <>
-                  <button 
-                    style={styles.ViewOrderButton}
-                    onClick={() => handleViewOrderClick(table.tableID)} // Pass tableID explicitly
-                  >
-                    View Order
-                  </button>
-                  {/* Modal for displaying order details */}
-                  {ViewOrderIsModalOpen && (
-                    <div style={styles.ModalOverlay}>
-                      <div style={styles.ModalContent}>
-                        <button
-                          style={styles.CloseButton}
-                          onClick={handleCloseModal}
-                        >
-                          Close
-                        </button>
-
-                        {/* Loading state */}
-                        {ViewOrderLoading && <p>Loading...</p>}
-
-                        {/* Error state */}
-                        {ViewOrderError && (
-                          <p style={{ color: "red" }}>
-                            Error: {ViewOrderError}
-                          </p>
-                        )}
-
-                        {/* Order details */}
-                        {ViewOrderDetails && (
-                          <div>
-                            <h2>Order Details</h2>
-                            {ViewOrderDetails.map((order) => (
-                              <div key={order.orderID}>
-                                <p><strong>Order Number:</strong> {order.orderID}</p>
-                                <p><strong>Restaurant:</strong> {order.restaurantName}</p>
-                                <p><strong>Order Date:</strong> {new Date(order.orderDate).toLocaleString()}</p>
-                                <p><strong>Total Amount:</strong> PKR {order.totalAmount}</p>
-                                <p><strong>Order Status:</strong> {order.orderStatus}</p>
-                                <h3>Order Items:</h3>
-                                <ul>
-                                  {order.orderItems.map((item) => (
-                                    <li key={item.orderItemID}>
-                                      {item.menuItemName} - Quantity: {item.quantity}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  </>
-                  <button style={styles.reservationButton} onClick={() => { console.log(table); viewReservationDetails(table.tableID); }}>
-                    View Reservation
-                  </button>
-                  {showPopup && (
-                    <ReservationPopup
-                      reservationDetails={reservationDetails}
-                      onClose={() => setShowPopup(false)} // Close the popup
-                    />
-                  )}
-                  <button style={styles.cancelButton} onClick={() => handleCancelReservation(table.tableID)}>
-                    Cancel Reservation
-                  </button>
+                <h1 style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "2.5rem",
+                  fontWeight: "700",
+                  marginBottom: "0.5rem",
+                  color: "#f3f4f6",
+                }}>
+                  {restaurant?.name || "Restaurant Details"}
+                </h1>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <span style={{ opacity: 0.9, color: "#f3f4f6" }}>{restaurant?.location}</span>
                 </div>
-              )}
-              {/*  */}
-              {table.isAvailable ? (
-              <>
-                <button
-                  style={{
-                    ...styles.editButton,
-                    backgroundColor: "#007BFF",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "5px 10px",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => openTableEditPopup(table)}
-                >
-                  Edit
-                </button>
-                <button
-                  style={styles.deleteButton}
-                  onClick={() => handleDeleteTable(table.tableID)}
-                >
-                  Delete Table
-                </button>
-              </>
-              ) : (null)}
-              {/*  */}
+                {restaurant?.contactNumber && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                    <span style={{ opacity: 0.9, color: "#f3f4f6" }}>{restaurant?.contactNumber}</span>
+                  </div>
+                )}
+                {restaurant?.description && (
+                  <p style={{ opacity: 0.85, maxWidth: "600px", lineHeight: 1.6, color: "#f3f4f6" }}>
+                    {restaurant.description}
+                  </p>
+                )}
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+                  <StarRating rating={restaurant?.averageRating || 0} size="md" />
+                </div>
+                <p style={{ opacity: 0.8, fontSize: "0.875rem", color: "#f3f4f6" }}>
+                  {restaurant?.reviews?.length || 0} reviews
+                </p>
+              </div>
             </div>
-          ))
-        ) : (
-          <p style={styles.detailText}>No tables available.</p>
-        )}
-        {/* Edit Popup Modal */}
-        {currentEditingTable && (
-          <div
-            style={{
-              position: "fixed",
-              top: "0",
-              left: "0",
-              width: "100%",
-              height: "100%",
-              backgroundColor: "rgba(0, 0, 0, 0.5)",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 1000,
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: "white",
-                padding: "20px",
-                borderRadius: "8px",
-                width: "400px",
-                boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.2)",
-              }}
+          </Card>
+        </motion.div>
+
+        {/* Stats Row */}
+        <motion.div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: "1rem",
+            marginBottom: "2rem",
+          }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div style={{ fontSize: "2rem" }}>🍔</div>
+              <div>
+                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
+                  {restaurant?.menuItems?.length || 0}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Menu Items</div>
+              </div>
+            </div>
+          </Card>
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div style={{ fontSize: "2rem" }}>🪑</div>
+              <div>
+                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
+                  {tables.length}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Tables</div>
+              </div>
+            </div>
+          </Card>
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div style={{ fontSize: "2rem" }}>✅</div>
+              <div>
+                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#2dd4bf" }}>
+                  {tables.filter((t) => t.isAvailable).length}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Available</div>
+              </div>
+            </div>
+          </Card>
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div style={{ fontSize: "2rem" }}>📅</div>
+              <div>
+                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#fbbf24" }}>
+                  {tables.filter((t) => !t.isAvailable).length}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Reserved</div>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* Menu Items Section */}
+        <motion.section
+          style={sectionStyles}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <h2 style={sectionTitleStyles}>
+            <span>🍽️</span> Menu Items
+          </h2>
+
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            marginBottom: "1rem",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <h3 style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "1.125rem",
+              fontWeight: "600",
+              color: "#f3f4f6",
+              marginBottom: "1rem",
+            }}>
+              Add New Menu Item
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 120px auto", gap: "1rem", alignItems: "flex-end" }}>
+              <Input
+                label="Item Name"
+                placeholder="e.g., Margherita Pizza"
+                value={newMenuItem.name}
+                onChange={(e) => setNewMenuItem({ ...newMenuItem, name: e.target.value })}
+              />
+              <Input
+                label="Description"
+                placeholder="Brief description"
+                value={newMenuItem.description}
+                onChange={(e) => setNewMenuItem({ ...newMenuItem, description: e.target.value })}
+              />
+              <Input
+                label="Price (PKR)"
+                type="number"
+                placeholder="0"
+                value={newMenuItem.price || ""}
+                onChange={(e) => setNewMenuItem({ ...newMenuItem, price: e.target.value })}
+              />
+              <Button variant="primary" onClick={handleAddMenuItem}>
+                Add Item
+              </Button>
+            </div>
+          </Card>
+
+          {restaurant?.menuItems?.length > 0 ? (
+            <motion.div style={gridStyles} variants={containerVariants} initial="hidden" animate="visible">
+              {restaurant.menuItems.map((item) => (
+                <motion.div key={item.menuItemID} variants={itemVariants}>
+                  <Card variant="default" padding="lg" hoverable style={{
+                    background: "rgba(17, 24, 39, 0.8)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    backdropFilter: "blur(10px)",
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem" }}>
+                      <h4 style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: "1.125rem",
+                        fontWeight: "600",
+                        color: "#f3f4f6",
+                      }}>
+                        {item.name}
+                      </h4>
+                      <Badge variant="success" size="md">
+                        PKR {item.price}
+                      </Badge>
+                    </div>
+                    <p style={{ color: "#9ca3af", fontSize: "0.875rem", marginBottom: "1rem", minHeight: "2.5rem" }}>
+                      {item.description || "No description"}
+                    </p>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <Button variant="secondary" size="sm" onClick={() => handleEditClick(item)}>
+                        Edit
+                      </Button>
+                      <Button variant="danger" size="sm" onClick={() => handleDeleteMenuItem(item.menuItemID)}>
+                        Delete
+                      </Button>
+                    </div>
+                  </Card>
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            <Card variant="outlined" padding="lg" style={{
+              textAlign: "center",
+              background: "rgba(17, 24, 39, 0.8)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              backdropFilter: "blur(10px)",
+            }}>
+              <p style={{ color: "#9ca3af" }}>No menu items yet. Add your first item above.</p>
+            </Card>
+          )}
+        </motion.section>
+
+        {/* Tables Section */}
+        <motion.section
+          style={sectionStyles}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <h2 style={sectionTitleStyles}>
+            <span>🪑</span> Tables
+          </h2>
+
+          <Card variant="default" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            marginBottom: "1rem",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            backdropFilter: "blur(10px)",
+          }}>
+            <h3 style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "1.125rem",
+              fontWeight: "600",
+              color: "#f3f4f6",
+              marginBottom: "1rem",
+            }}>
+              Add New Table
+            </h3>
+            <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end" }}>
+              <Input
+                label="Seating Capacity"
+                type="number"
+                placeholder="0"
+                value={newTable.seatingCapacity || ""}
+                onChange={(e) => setNewTable({ ...newTable, seatingCapacity: e.target.value })}
+                style={{ maxWidth: "200px" }}
+              />
+              <Button variant="primary" onClick={handleAddTable}>
+                Add Table
+              </Button>
+            </div>
+          </Card>
+
+          {tables.length > 0 ? (
+            <motion.div style={gridStyles} variants={containerVariants} initial="hidden" animate="visible">
+              {tables.map((table) => (
+                <motion.div key={table.tableID} variants={itemVariants}>
+                  <Card
+                    variant="default"
+                    padding="lg"
+                    hoverable
+                    style={{
+                      background: "rgba(17, 24, 39, 0.8)",
+                      borderLeft: `4px solid ${table.isAvailable ? "#2dd4bf" : "#fbbf24"}`,
+                      border: "1px solid rgba(255, 255, 255, 0.08)",
+                      backdropFilter: "blur(10px)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+                      <div>
+                        <h4 style={{
+                          fontFamily: "var(--font-display)",
+                          fontSize: "1.25rem",
+                          fontWeight: "600",
+                          color: "#f3f4f6",
+                          marginBottom: "0.25rem",
+                        }}>
+                          Table #{table.tableID}
+                        </h4>
+                        <p style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
+                          Capacity: {table.seatingCapacity} guests
+                        </p>
+                      </div>
+                      <Badge variant={table.isAvailable ? "success" : "warning"} size="md">
+                        {table.isAvailable ? "Available" : "Reserved"}
+                      </Badge>
+                    </div>
+
+                    {table.isAvailable ? (
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <Button variant="secondary" size="sm" onClick={() => openTableEditPopup(table)}>
+                          Edit
+                        </Button>
+                        <Button variant="danger" size="sm" onClick={() => handleDeleteTable(table.tableID)}>
+                          Delete
+                        </Button>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                        <Button
+                          variant="success"
+                          size="sm"
+                          onClick={() => handleViewOrderClick(table.tableID)}
+                        >
+                          View Order
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => viewReservationDetails(table.tableID)}
+                        >
+                          View Reservation
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => handleCancelReservation(table.tableID)}
+                        >
+                          Cancel Reservation
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            <Card variant="outlined" padding="lg" style={{
+              textAlign: "center",
+              background: "rgba(17, 24, 39, 0.8)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              backdropFilter: "blur(10px)",
+            }}>
+              <p style={{ color: "#9ca3af" }}>No tables yet. Add your first table above.</p>
+            </Card>
+          )}
+        </motion.section>
+
+        {/* Reviews Section */}
+        <motion.section
+          style={sectionStyles}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+            <h2 style={sectionTitleStyles}>
+              <span>⭐</span> Reviews ({restaurant?.reviews?.length || 0})
+            </h2>
+            <Button
+              variant={showReviews ? "secondary" : "primary"}
+              onClick={() => setShowReviews(!showReviews)}
             >
-              <h2>Edit Seating Capacity</h2>
-              <div style={{ marginBottom: "15px" }}>
-                <label style={{ display: "block", marginBottom: "5px" }}>
-                  Seating Capacity:
-                </label>
-                <input
-                  type="number"
-                  value={editingTableValues.seatingCapacity}
-                  onChange={(e) =>
-                    setEditingTableValues((prev) => ({
-                      ...prev,
-                      seatingCapacity: e.target.value,
-                    }))
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "8px",
-                    border: "1px solid #ccc",
-                    borderRadius: "4px",
-                  }}
-                />
+              {showReviews ? "Hide Reviews" : "Show Reviews"}
+            </Button>
+          </div>
+
+          <AnimatePresence>
+            {showReviews && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                {restaurant?.reviews?.length > 0 ? (
+                  <motion.div style={gridStyles} variants={containerVariants} initial="hidden" animate="visible">
+                    {restaurant.reviews.map((review) => (
+                      <motion.div key={review.reviewID} variants={itemVariants}>
+                        <Card variant="default" padding="lg" hoverable style={{
+                          background: "rgba(17, 24, 39, 0.8)",
+                          border: "1px solid rgba(255, 255, 255, 0.08)",
+                          backdropFilter: "blur(10px)",
+                        }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem" }}>
+                            <div>
+                              <h4 style={{
+                                fontWeight: "600",
+                                color: "#f3f4f6",
+                                marginBottom: "0.25rem",
+                              }}>
+                                {review.userName}
+                              </h4>
+                              <StarRating rating={review.rating} size="sm" />
+                            </div>
+                            <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                              {new Date(review.reviewDate).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <p style={{
+                            color: "#d1d5db",
+                            fontSize: "0.875rem",
+                            marginBottom: "1rem",
+                            fontStyle: review.comment ? "normal" : "italic",
+                          }}>
+                            {review.comment || "No comment provided"}
+                          </p>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => handleDeleteReview(review.reviewID)}
+                          >
+                            Delete Review
+                          </Button>
+                        </Card>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                ) : (
+                  <Card variant="outlined" padding="lg" style={{
+                    textAlign: "center",
+                    background: "rgba(17, 24, 39, 0.8)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    backdropFilter: "blur(10px)",
+                  }}>
+                    <p style={{ color: "#9ca3af" }}>No reviews yet.</p>
+                  </Card>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.section>
+      </div>
+
+      {/* Edit Menu Item Modal */}
+      <Modal
+        isOpen={!!editItem}
+        onClose={() => setEditItem(null)}
+        title="Edit Menu Item"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setEditItem(null)}>Cancel</Button>
+            <Button variant="primary" onClick={handleSaveMenuItem}>Save Changes</Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+          <Input
+            label="Item Name"
+            value={editValues.name}
+            onChange={(e) => setEditValues((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Enter item name"
+          />
+          <Input
+            label="Description"
+            value={editValues.description}
+            onChange={(e) => setEditValues((prev) => ({ ...prev, description: e.target.value }))}
+            placeholder="Enter description"
+          />
+          <Input
+            label="Price (PKR)"
+            type="number"
+            value={editValues.price}
+            onChange={(e) => setEditValues((prev) => ({ ...prev, price: e.target.value }))}
+            placeholder="Enter price"
+          />
+        </div>
+      </Modal>
+
+      {/* Edit Table Modal */}
+      <Modal
+        isOpen={!!currentEditingTable}
+        onClose={() => setCurrentEditingTable(null)}
+        title="Edit Table"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCurrentEditingTable(null)}>Cancel</Button>
+            <Button variant="primary" onClick={saveEditedTable}>Save Changes</Button>
+          </>
+        }
+      >
+        <Input
+          label="Seating Capacity"
+          type="number"
+          value={editingTableValues.seatingCapacity}
+          onChange={(e) => setEditingTableValues((prev) => ({ ...prev, seatingCapacity: e.target.value }))}
+          placeholder="Enter seating capacity"
+        />
+      </Modal>
+
+      {/* View Reservation Modal */}
+      <Modal
+        isOpen={showPopup}
+        onClose={() => setShowPopup(false)}
+        title="Reservation Details"
+        size="md"
+      >
+        {reservationDetails && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "1rem",
+              padding: "1rem",
+              background: "rgba(17, 24, 39, 0.8)",
+              borderRadius: "var(--radius-lg)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+            }}>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Table Number</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.tableID}</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                <button
-                  onClick={() => setCurrentEditingTable(null)}
-                  style={{
-                    backgroundColor: "#ccc",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "8px 15px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={saveEditedTable}
-                  style={{
-                    backgroundColor: "#007BFF",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "8px 15px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Save
-                </button>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Restaurant</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.restaurantName}</span>
+              </div>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Customer</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.username}</span>
+              </div>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Party Size</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.partySize} guests</span>
+              </div>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Date</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.reservationDate}</span>
+              </div>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#9ca3af", display: "block" }}>Time</span>
+                <span style={{ fontWeight: "600", color: "#f3f4f6" }}>{reservationDetails.startTime} - {reservationDetails.endTime}</span>
               </div>
             </div>
+            {reservationDetails.specialRequests && (
+              <div style={{
+                padding: "1rem",
+                background: "rgba(251, 191, 36, 0.1)",
+                borderRadius: "var(--radius-lg)",
+                border: "1px solid rgba(251, 191, 36, 0.3)"
+              }}>
+                <span style={{ fontSize: "0.75rem", color: "#fbbf24", display: "block", marginBottom: "0.25rem" }}>Special Requests</span>
+                <span style={{ color: "#fbbf24" }}>{reservationDetails.specialRequests}</span>
+              </div>
+            )}
           </div>
         )}
-        
-        <h3>Add Table</h3>
-        <input
-          type="number"
-          placeholder="Seating Capacity"
-          style={styles.input}
-          value={newTable.seatingCapacity || ""}
-          onChange={(e) =>
-            setNewTable({ ...newTable, seatingCapacity: e.target.value })
-          }
-        />
-        <button style={styles.button} onClick={handleAddTable}>
-          Add Table
-        </button>
-      </div>
+      </Modal>
 
-      {/* Reviews Section */}
-      <div style={styles.section}>
-        <h2 style={styles.sectionHeader}>Reviews</h2>
-        <button style={styles.button} onClick={() => setShowReviews(!showReviews)}>
-          {showReviews ? "Hide Reviews" : "Show Reviews"}
-        </button>
-        {showReviews && restaurant?.reviews?.length > 0 ? (
-          restaurant.reviews.map((review) => (
-            <div key={review.reviewID} style={styles.reviewCard}>
-              <p style={styles.reviewText}>
-                {/* <strong>User:</strong> {review.userName} */}
-                <strong>User:</strong> {review.userName}
-              </p>
-              <p style={styles.reviewText}>
-                <strong>Rating:</strong> {review.rating}
-              </p>
-              <p style={styles.reviewText}>
-                <strong>Comment:</strong> {review.comment}
-              </p>
-              <p style={styles.reviewText}>
-                <strong>Date:</strong>{" "}
-                {new Date(review.reviewDate).toLocaleDateString()}
-              </p>
-              <button
-                style={styles.deleteButton}
-                onClick={() => handleDeleteReview(review.reviewID)}
-              >
-                Delete
-              </button>
-            </div>
-          ))
-        ) : (
-          showReviews && <p style={styles.detailText}>No reviews available.</p>
+      {/* View Order Modal */}
+      <Modal
+        isOpen={ViewOrderIsModalOpen}
+        onClose={handleCloseOrderModal}
+        title="Order Details"
+        size="lg"
+      >
+        {ViewOrderLoading && (
+          <div style={{ textAlign: "center", padding: "2rem" }}>
+            <p style={{ color: "#d1d5db" }}>Loading order details...</p>
+          </div>
         )}
-      </div>
+        {ViewOrderError && (
+          <Card variant="outlined" padding="lg" style={{
+            background: "rgba(17, 24, 39, 0.8)",
+            border: "1px solid rgba(251, 191, 36, 0.3)"
+          }}>
+            <p style={{ color: "#fbbf24" }}>Error: {ViewOrderError}</p>
+          </Card>
+        )}
+        {ViewOrderDetails && ViewOrderDetails.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+            {ViewOrderDetails.map((order) => (
+              <Card key={order.orderID} variant="outlined" padding="lg" style={{
+                background: "rgba(17, 24, 39, 0.8)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+                  <div>
+                    <h4 style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem" }}>
+                      Order #{order.orderID}
+                    </h4>
+                    <p style={{ fontSize: "0.875rem", color: "#9ca3af" }}>
+                      {new Date(order.orderDate).toLocaleString()}
+                    </p>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <Badge variant={order.orderStatus === "Completed" ? "success" : "warning"} size="md">
+                      {order.orderStatus}
+                    </Badge>
+                    <p style={{ fontSize: "1.25rem", fontWeight: "700", color: "#2dd4bf", marginTop: "0.5rem" }}>
+                      PKR {order.totalAmount}
+                    </p>
+                  </div>
+                </div>
+                <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.08)", paddingTop: "1rem" }}>
+                  <h5 style={{ fontSize: "0.875rem", fontWeight: "600", color: "#d1d5db", marginBottom: "0.5rem" }}>
+                    Order Items:
+                  </h5>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                    {order.orderItems.map((item) => (
+                      <div key={item.orderItemID} style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        padding: "0.5rem",
+                        background: "rgba(17, 24, 39, 0.6)",
+                        borderRadius: "var(--radius-md)",
+                        border: "1px solid rgba(255, 255, 255, 0.05)",
+                      }}>
+                        <span style={{ color: "#d1d5db" }}>{item.menuItemName}</span>
+                        <Badge variant="primary" size="sm">Qty: {item.quantity}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+        {ViewOrderDetails && ViewOrderDetails.length === 0 && (
+          <div style={{ textAlign: "center", padding: "2rem" }}>
+            <p style={{ color: "#9ca3af" }}>No orders found for this table.</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };
