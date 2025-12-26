@@ -19,6 +19,17 @@ const ViewRestaurant = ({ handleLogout }) => {
   const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
@@ -150,7 +161,7 @@ const ViewRestaurant = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
     backdropFilter: "blur(10px)",
@@ -164,8 +175,8 @@ const ViewRestaurant = ({ handleLogout }) => {
     color: "rgba(255, 255, 255, 0.9)",
     textDecoration: "none",
     fontWeight: "500",
-    fontSize: "0.875rem",
-    padding: "0.625rem 1.25rem",
+    fontSize: isMobile ? "0.8rem" : "0.875rem",
+    padding: isMobile ? "0.5rem 0.75rem" : "0.625rem 1.25rem",
     borderRadius: "12px",
     background: "transparent",
     border: "none",
@@ -176,7 +187,7 @@ const ViewRestaurant = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "1000px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   if (isLoading) return <PageLoading message="Loading restaurant details..." />;
@@ -208,17 +219,17 @@ const ViewRestaurant = ({ handleLogout }) => {
             whileHover={{ background: "rgba(255,255,255,0.2)" }}
             onClick={() => navigate("/user-home")}
           >
-            Home
+            {isMobile ? "🏠" : "Home"}
           </motion.button>
         </div>
-        <Button variant="danger" onClick={handleLogout} leftIcon={
+        <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout} leftIcon={
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" y1="12" x2="9" y2="12" />
           </svg>
         }>
-          Logout
+          {!isMobile && "Logout"}
         </Button>
       </motion.nav>
 
@@ -230,43 +241,43 @@ const ViewRestaurant = ({ handleLogout }) => {
           transition={{ delay: 0.1 }}
         >
           <div style={{
-            marginBottom: "2rem",
+            marginBottom: isMobile ? "1.5rem" : "2rem",
             overflow: "hidden",
-            borderRadius: "16px",
+            borderRadius: isMobile ? "12px" : "16px",
             background: "rgba(17, 24, 39, 0.8)",
             backdropFilter: "blur(10px)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
           }}>
             <div style={{
-              height: "200px",
+              height: isMobile ? "150px" : "200px",
               background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 50%, #fbbf24 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               position: "relative",
             }}>
-              <span style={{ fontSize: "5rem" }}>🍽️</span>
+              <span style={{ fontSize: isMobile ? "3.5rem" : "5rem" }}>🍽️</span>
               <Badge
                 variant="warning"
-                style={{ position: "absolute", top: "1rem", right: "1rem" }}
+                style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}
               >
                 {restaurant.averageRating || "New"}
               </Badge>
             </div>
-            <div style={{ padding: "2rem" }}>
+            <div style={{ padding: isMobile ? "1.25rem" : "2rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
-                <div>
+                <div style={{ flex: 1, minWidth: isMobile ? "100%" : "auto" }}>
                   <h1 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "2rem",
+                    fontSize: isMobile ? "1.5rem" : "2rem",
                     fontWeight: "700",
                     color: "#f3f4f6",
                     marginBottom: "0.5rem",
                   }}>
                     {restaurant.name}
                   </h1>
-                  <div style={{ display: "flex", alignItems: "center", gap: "1rem", color: "#9ca3af", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.5rem" : "1rem", color: "#9ca3af", flexWrap: "wrap", fontSize: isMobile ? "0.8rem" : "0.875rem" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -284,7 +295,8 @@ const ViewRestaurant = ({ handleLogout }) => {
                 </div>
                 <Button
                   variant="success"
-                  size="lg"
+                  size={isMobile ? "md" : "lg"}
+                  fullWidth={isMobile}
                   onClick={() => navigate(`/ViewRestaurantTables/${restaurantID}/${userId}?username=${username}`)}
                   rightIcon={
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -299,7 +311,7 @@ const ViewRestaurant = ({ handleLogout }) => {
                 </Button>
               </div>
               {restaurant.description && (
-                <p style={{ marginTop: "1rem", color: "#d1d5db", lineHeight: 1.6 }}>
+                <p style={{ marginTop: "1rem", color: "#d1d5db", lineHeight: 1.6, fontSize: isMobile ? "0.875rem" : "1rem" }}>
                   {restaurant.description}
                 </p>
               )}
@@ -314,18 +326,18 @@ const ViewRestaurant = ({ handleLogout }) => {
           transition={{ delay: 0.2 }}
         >
           <div style={{
-            marginBottom: "2rem",
-            padding: "1.5rem",
-            borderRadius: "16px",
+            marginBottom: isMobile ? "1.5rem" : "2rem",
+            padding: isMobile ? "1rem" : "1.5rem",
+            borderRadius: isMobile ? "12px" : "16px",
             background: "rgba(17, 24, 39, 0.8)",
             backdropFilter: "blur(10px)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             boxShadow: "0 0 30px rgba(45, 212, 191, 0.2)",
           }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "0.75rem" }}>
               <h2 style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "1.5rem",
+                fontSize: isMobile ? "1.25rem" : "1.5rem",
                 fontWeight: "600",
                 color: "#f3f4f6",
               }}>
@@ -333,9 +345,10 @@ const ViewRestaurant = ({ handleLogout }) => {
               </h2>
               <Button
                 variant={showReviews ? "secondary" : "primary"}
+                size={isMobile ? "sm" : "md"}
                 onClick={() => setShowReviews((prev) => !prev)}
               >
-                {showReviews ? "Hide Reviews" : `View Reviews (${restaurant.reviews?.length || 0})`}
+                {showReviews ? "Hide" : `View (${restaurant.reviews?.length || 0})`}
               </Button>
             </div>
 
@@ -356,16 +369,16 @@ const ViewRestaurant = ({ handleLogout }) => {
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: index * 0.1 }}
                           style={{
-                            padding: "1.25rem",
+                            padding: isMobile ? "1rem" : "1.25rem",
                             background: "rgba(17, 24, 39, 0.6)",
                             borderRadius: "12px",
                             border: "1px solid rgba(255, 255, 255, 0.08)",
                             position: "relative",
                           }}
                         >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.75rem" }}>
                             <div>
-                              <div style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem" }}>
+                              <div style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
                                 {review.userName}
                               </div>
                               <div style={{ fontSize: "0.75rem", color: "#9ca3af", marginBottom: "0.5rem" }}>
@@ -396,14 +409,14 @@ const ViewRestaurant = ({ handleLogout }) => {
                               </div>
                             )}
                           </div>
-                          <p style={{ marginTop: "0.75rem", color: "#d1d5db", lineHeight: 1.5 }}>
+                          <p style={{ marginTop: "0.75rem", color: "#d1d5db", lineHeight: 1.5, fontSize: isMobile ? "0.875rem" : "1rem" }}>
                             {review.comment}
                           </p>
                         </motion.div>
                       ))}
                     </div>
                   ) : (
-                    <div style={{ textAlign: "center", padding: "2rem", color: "#9ca3af" }}>
+                    <div style={{ textAlign: "center", padding: isMobile ? "1.5rem" : "2rem", color: "#9ca3af" }}>
                       No reviews yet. Be the first to review!
                     </div>
                   )}
@@ -420,8 +433,8 @@ const ViewRestaurant = ({ handleLogout }) => {
           transition={{ delay: 0.3 }}
         >
           <div style={{
-            padding: "1.5rem",
-            borderRadius: "16px",
+            padding: isMobile ? "1rem" : "1.5rem",
+            borderRadius: isMobile ? "12px" : "16px",
             background: "rgba(17, 24, 39, 0.8)",
             backdropFilter: "blur(10px)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -429,14 +442,14 @@ const ViewRestaurant = ({ handleLogout }) => {
           }}>
             <h2 style={{
               fontFamily: "var(--font-display)",
-              fontSize: "1.5rem",
+              fontSize: isMobile ? "1.25rem" : "1.5rem",
               fontWeight: "600",
               color: "#f3f4f6",
-              marginBottom: "1.5rem",
+              marginBottom: isMobile ? "1rem" : "1.5rem",
             }}>
               Write a Review
             </h2>
-            <form onSubmit={handleAddReview} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            <form onSubmit={handleAddReview} style={{ display: "flex", flexDirection: "column", gap: isMobile ? "1rem" : "1.25rem" }}>
               <Input
                 label="Rating (1-5)"
                 type="number"
@@ -453,7 +466,7 @@ const ViewRestaurant = ({ handleLogout }) => {
                 placeholder="Share your dining experience..."
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                rows={4}
+                rows={isMobile ? 3 : 4}
                 required
               />
               <Button type="submit" variant="primary" size="lg" isLoading={isSubmitting} fullWidth>
@@ -469,6 +482,7 @@ const ViewRestaurant = ({ handleLogout }) => {
         isOpen={!!editingReview}
         onClose={() => setEditingReview(null)}
         title="Edit Review"
+        size={isMobile ? "full" : "md"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setEditingReview(null)}>

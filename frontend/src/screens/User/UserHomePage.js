@@ -6,12 +6,33 @@ import logo from "../../assets/logo.png";
 
 const UserHomePage = ({ handleLogout, username }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [restaurants, setRestaurants] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [userId, setUserId] = useState(null);
   const [FullName, setFullName] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      const width = window.innerWidth;
+      setIsMobile(width < 768);
+      setIsTablet(width >= 768 && width < 1024);
+      // Auto-close sidebar on mobile/tablet
+      if (width < 1024) {
+        setIsSidebarOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+      }
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   useEffect(() => {
     const fetchUserId = async () => {
@@ -49,7 +70,13 @@ const UserHomePage = ({ handleLogout, username }) => {
     fetchRestaurants();
   }, [username]);
 
-  const handleLogoClick = () => setIsSidebarOpen((prev) => !prev);
+  const handleLogoClick = () => {
+    if (isMobile || isTablet) {
+      setIsMobileSidebarOpen(true);
+    } else {
+      setIsSidebarOpen((prev) => !prev);
+    }
+  };
 
   const handleViewRestaurant = (id) => {
     if (userId) {
@@ -73,7 +100,7 @@ const UserHomePage = ({ handleLogout, username }) => {
     boxShadow: "4px 0 30px rgba(0, 0, 0, 0.3)",
     padding: isSidebarOpen ? "1.5rem" : "1.5rem 0.75rem",
     transition: "all 300ms cubic-bezier(0.4, 0, 0.2, 1)",
-    display: "flex",
+    display: isMobile || isTablet ? "none" : "flex",
     flexDirection: "column",
     position: "fixed",
     left: 0,
@@ -81,6 +108,34 @@ const UserHomePage = ({ handleLogout, username }) => {
     bottom: 0,
     zIndex: 300,
     overflow: "hidden",
+    borderRight: "1px solid rgba(255, 255, 255, 0.05)",
+  };
+
+  const mobileSidebarOverlayStyles = {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: "rgba(0, 0, 0, 0.7)",
+    zIndex: 400,
+    backdropFilter: "blur(4px)",
+  };
+
+  const mobileSidebarStyles = {
+    width: "280px",
+    maxWidth: "85vw",
+    background: "rgba(17, 24, 39, 0.98)",
+    backdropFilter: "blur(20px)",
+    boxShadow: "4px 0 30px rgba(0, 0, 0, 0.5)",
+    padding: "1.5rem",
+    display: "flex",
+    flexDirection: "column",
+    position: "fixed",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 500,
     borderRight: "1px solid rgba(255, 255, 255, 0.05)",
   };
 
@@ -95,8 +150,8 @@ const UserHomePage = ({ handleLogout, username }) => {
   };
 
   const logoStyles = {
-    width: isSidebarOpen ? "80px" : "48px",
-    height: isSidebarOpen ? "80px" : "48px",
+    width: isSidebarOpen || isMobile || isTablet ? "80px" : "48px",
+    height: isSidebarOpen || isMobile || isTablet ? "80px" : "48px",
     borderRadius: "1rem",
     objectFit: "cover",
     transition: "all 300ms ease",
@@ -106,15 +161,16 @@ const UserHomePage = ({ handleLogout, username }) => {
 
   const mainContentStyles = {
     flex: 1,
-    marginLeft: isSidebarOpen ? "280px" : "80px",
+    marginLeft: isMobile || isTablet ? 0 : (isSidebarOpen ? "280px" : "80px"),
     transition: "margin-left 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+    width: "100%",
   };
 
   const navbarStyles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     backdropFilter: "blur(20px)",
     boxShadow: "0 4px 30px rgba(0, 0, 0, 0.3)",
@@ -122,19 +178,21 @@ const UserHomePage = ({ handleLogout, username }) => {
     top: 0,
     zIndex: 200,
     borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+    gap: "0.5rem",
   };
 
   const navLinksStyles = {
     display: "flex",
     gap: "0.5rem",
+    alignItems: "center",
   };
 
   const navLinkStyles = {
     color: "rgba(255, 255, 255, 0.9)",
     textDecoration: "none",
     fontWeight: "500",
-    fontSize: "0.875rem",
-    padding: "0.625rem 1.25rem",
+    fontSize: isMobile ? "0.8rem" : "0.875rem",
+    padding: isMobile ? "0.5rem 0.75rem" : "0.625rem 1.25rem",
     borderRadius: "0.75rem",
     background: "transparent",
     border: "none",
@@ -142,18 +200,31 @@ const UserHomePage = ({ handleLogout, username }) => {
     transition: "all 200ms ease",
   };
 
+  const menuButtonStyles = {
+    display: isMobile || isTablet ? "flex" : "none",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "40px",
+    height: "40px",
+    background: "rgba(255, 255, 255, 0.1)",
+    border: "none",
+    borderRadius: "0.75rem",
+    cursor: "pointer",
+    color: "white",
+  };
+
   const contentStyles = {
-    padding: "2rem",
+    padding: isMobile ? "1rem" : isTablet ? "1.5rem" : "2rem",
     position: "relative",
   };
 
   const headerSectionStyles = {
-    marginBottom: "2.5rem",
+    marginBottom: isMobile ? "1.5rem" : "2.5rem",
   };
 
   const welcomeTextStyles = {
     fontFamily: "'Playfair Display', serif",
-    fontSize: "2.25rem",
+    fontSize: isMobile ? "1.5rem" : isTablet ? "1.875rem" : "2.25rem",
     fontWeight: "700",
     color: "#f3f4f6",
     marginBottom: "0.5rem",
@@ -161,15 +232,18 @@ const UserHomePage = ({ handleLogout, username }) => {
   };
 
   const subtitleStyles = {
-    fontSize: "1rem",
+    fontSize: isMobile ? "0.875rem" : "1rem",
     color: "#9ca3af",
-    maxWidth: "600px",
   };
 
   const gridStyles = {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
-    gap: "1.5rem",
+    gridTemplateColumns: isMobile
+      ? "1fr"
+      : isTablet
+        ? "repeat(2, 1fr)"
+        : "repeat(auto-fill, minmax(340px, 1fr))",
+    gap: isMobile ? "1rem" : "1.5rem",
   };
 
   const sidebarLinkStyles = {
@@ -207,22 +281,179 @@ const UserHomePage = ({ handleLogout, username }) => {
     "linear-gradient(135deg, #1a7a8f 0%, #5b4ea3 100%)",
   ];
 
+  const SidebarContent = ({ isMobileVersion = false, isExpanded = true }) => (
+    <>
+      <div style={{
+        ...logoContainerStyles,
+        padding: isExpanded ? "1rem 0 2rem" : "1rem 0",
+      }} onClick={isMobileVersion ? undefined : handleLogoClick}>
+        <motion.img
+          src={logo}
+          alt="Logo"
+          style={logoStyles}
+          whileHover={{ scale: 1.05, boxShadow: "0 0 40px rgba(45, 212, 191, 0.5)" }}
+          whileTap={{ scale: 0.95 }}
+        />
+        {isExpanded && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            style={{ textAlign: "center", marginTop: "1rem" }}
+          >
+            <div style={{
+              fontFamily: "'Playfair Display', serif",
+              fontSize: "1.125rem",
+              fontWeight: "700",
+              color: "#2dd4bf",
+              marginBottom: "0.25rem",
+              textShadow: "0 0 20px rgba(45, 212, 191, 0.5)",
+            }}>
+              DineReserve
+            </div>
+            <div style={{
+              fontSize: "0.75rem",
+              color: "#6b7280",
+            }}>
+              Restaurant Reservations
+            </div>
+          </motion.div>
+        )}
+      </div>
+
+      {/* Sidebar Links */}
+      <nav style={{ flex: 1 }}>
+        <motion.div whileHover={{ x: isExpanded ? 4 : 0 }} transition={{ type: "spring", stiffness: 400 }}>
+          <Link
+            to={`/userprofile/${userId}`}
+            style={{
+              ...sidebarLinkStyles,
+              justifyContent: isExpanded ? "flex-start" : "center",
+              padding: isExpanded ? "0.875rem 1rem" : "0.875rem",
+            }}
+            title={!isExpanded ? "My Profile" : undefined}
+            onClick={() => isMobileVersion && setIsMobileSidebarOpen(false)}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "rgba(45, 212, 191, 0.1)";
+              e.currentTarget.style.color = "#2dd4bf";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.color = "#9ca3af";
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            {isExpanded && <span>My Profile</span>}
+          </Link>
+        </motion.div>
+
+        <motion.div whileHover={{ x: isExpanded ? 4 : 0 }} transition={{ type: "spring", stiffness: 400 }}>
+          <Link
+            to={`/reservations/${userId}`}
+            style={{
+              ...sidebarLinkStyles,
+              justifyContent: isExpanded ? "flex-start" : "center",
+              padding: isExpanded ? "0.875rem 1rem" : "0.875rem",
+            }}
+            title={!isExpanded ? "My Reservations" : undefined}
+            onClick={() => isMobileVersion && setIsMobileSidebarOpen(false)}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "rgba(45, 212, 191, 0.1)";
+              e.currentTarget.style.color = "#2dd4bf";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.color = "#9ca3af";
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            {isExpanded && <span>My Reservations</span>}
+          </Link>
+        </motion.div>
+      </nav>
+
+      {/* User Info at Bottom */}
+      {isExpanded ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          style={{
+            padding: "1rem",
+            background: "rgba(45, 212, 191, 0.05)",
+            borderRadius: "0.75rem",
+            marginTop: "auto",
+            border: "1px solid rgba(45, 212, 191, 0.1)",
+          }}
+        >
+          <div style={{
+            fontSize: "0.75rem",
+            color: "#6b7280",
+            marginBottom: "0.25rem",
+          }}>
+            Logged in as
+          </div>
+          <div style={{
+            fontWeight: "600",
+            color: "#f3f4f6",
+            fontSize: "0.875rem",
+          }}>
+            {FullName || username}
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          style={{
+            marginTop: "auto",
+            display: "flex",
+            justifyContent: "center",
+          }}
+          title={FullName || username}
+        >
+          <div style={{
+            width: "40px",
+            height: "40px",
+            background: "rgba(45, 212, 191, 0.1)",
+            borderRadius: "0.75rem",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            border: "1px solid rgba(45, 212, 191, 0.2)",
+          }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" strokeWidth="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </div>
+        </motion.div>
+      )}
+    </>
+  );
+
   if (isLoading) {
     return <PageLoading message="Loading restaurants..." />;
   }
 
   return (
     <div style={pageStyles}>
-      {/* Background Gradient Orbs */}
+      {/* Background Gradient Orbs - Smaller on mobile */}
       <motion.div
         style={{
           position: "fixed",
-          width: "600px",
-          height: "600px",
+          width: isMobile ? "300px" : "600px",
+          height: isMobile ? "300px" : "600px",
           borderRadius: "50%",
           background: "radial-gradient(circle, rgba(45, 212, 191, 0.08) 0%, transparent 70%)",
-          top: "-200px",
-          right: "-100px",
+          top: isMobile ? "-100px" : "-200px",
+          right: isMobile ? "-50px" : "-100px",
           filter: "blur(40px)",
           pointerEvents: "none",
         }}
@@ -232,11 +463,11 @@ const UserHomePage = ({ handleLogout, username }) => {
       <motion.div
         style={{
           position: "fixed",
-          width: "500px",
-          height: "500px",
+          width: isMobile ? "250px" : "500px",
+          height: isMobile ? "250px" : "500px",
           borderRadius: "50%",
           background: "radial-gradient(circle, rgba(167, 139, 250, 0.08) 0%, transparent 70%)",
-          bottom: "-150px",
+          bottom: isMobile ? "-75px" : "-150px",
           left: "20%",
           filter: "blur(40px)",
           pointerEvents: "none",
@@ -245,130 +476,64 @@ const UserHomePage = ({ handleLogout, username }) => {
         transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
       />
 
-      {/* Sidebar */}
+      {/* Desktop Sidebar */}
       <motion.aside
         style={sidebarStyles}
         initial={{ x: -100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.4 }}
       >
-        <div style={logoContainerStyles} onClick={handleLogoClick}>
-          <motion.img
-            src={logo}
-            alt="Logo"
-            style={logoStyles}
-            whileHover={{ scale: 1.05, boxShadow: "0 0 40px rgba(45, 212, 191, 0.5)" }}
-            whileTap={{ scale: 0.95 }}
-          />
-          <AnimatePresence>
-            {isSidebarOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                style={{ textAlign: "center", marginTop: "1rem" }}
-              >
-                <div style={{
-                  fontFamily: "'Playfair Display', serif",
-                  fontSize: "1.125rem",
-                  fontWeight: "700",
-                  color: "#2dd4bf",
-                  marginBottom: "0.25rem",
-                  textShadow: "0 0 20px rgba(45, 212, 191, 0.5)",
-                }}>
-                  DineReserve
-                </div>
-                <div style={{
-                  fontSize: "0.75rem",
-                  color: "#6b7280",
-                }}>
-                  Restaurant Reservations
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <SidebarContent isExpanded={isSidebarOpen} />
+      </motion.aside>
 
-        {/* Sidebar Links */}
-        <nav style={{ flex: 1 }}>
-          <motion.div whileHover={{ x: 4 }} transition={{ type: "spring", stiffness: 400 }}>
-            <Link
-              to={`/userprofile/${userId}`}
-              style={sidebarLinkStyles}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(45, 212, 191, 0.1)";
-                e.currentTarget.style.color = "#2dd4bf";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = "#9ca3af";
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              {isSidebarOpen && <span>My Profile</span>}
-            </Link>
-          </motion.div>
-
-          <motion.div whileHover={{ x: 4 }} transition={{ type: "spring", stiffness: 400 }}>
-            <Link
-              to={`/reservations/${userId}`}
-              style={sidebarLinkStyles}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(45, 212, 191, 0.1)";
-                e.currentTarget.style.color = "#2dd4bf";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = "#9ca3af";
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-              {isSidebarOpen && <span>My Reservations</span>}
-            </Link>
-          </motion.div>
-        </nav>
-
-        {/* User Info at Bottom */}
-        <AnimatePresence>
-          {isSidebarOpen && (
+      {/* Mobile Sidebar Overlay */}
+      <AnimatePresence>
+        {isMobileSidebarOpen && (
+          <>
             <motion.div
+              style={mobileSidebarOverlayStyles}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{
-                padding: "1rem",
-                background: "rgba(45, 212, 191, 0.05)",
-                borderRadius: "0.75rem",
-                marginTop: "auto",
-                border: "1px solid rgba(45, 212, 191, 0.1)",
-              }}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            />
+            <motion.aside
+              style={mobileSidebarStyles}
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
             >
-              <div style={{
-                fontSize: "0.75rem",
-                color: "#6b7280",
-                marginBottom: "0.25rem",
-              }}>
-                Logged in as
-              </div>
-              <div style={{
-                fontWeight: "600",
-                color: "#f3f4f6",
-                fontSize: "0.875rem",
-              }}>
-                {FullName || username}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.aside>
+              {/* Close Button */}
+              <motion.button
+                style={{
+                  position: "absolute",
+                  top: "1rem",
+                  right: "1rem",
+                  width: "36px",
+                  height: "36px",
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "none",
+                  borderRadius: "0.5rem",
+                  color: "white",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                onClick={() => setIsMobileSidebarOpen(false)}
+                whileTap={{ scale: 0.95 }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </motion.button>
+              <SidebarContent isMobileVersion isExpanded={true} />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <div style={mainContentStyles}>
@@ -380,17 +545,30 @@ const UserHomePage = ({ handleLogout, username }) => {
           transition={{ duration: 0.3 }}
         >
           <div style={navLinksStyles}>
+            {/* Mobile Menu Button */}
+            <motion.button
+              style={menuButtonStyles}
+              onClick={() => setIsMobileSidebarOpen(true)}
+              whileTap={{ scale: 0.95 }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </motion.button>
+
             <motion.button
               style={{ ...navLinkStyles, background: "rgba(255,255,255,0.15)" }}
               whileHover={{ background: "rgba(255,255,255,0.25)" }}
               onClick={() => navigate("/user-home")}
             >
-              🏠 Home
+              🏠 {!isMobile && "Home"}
             </motion.button>
           </div>
           <Button
             variant="danger"
-            size="md"
+            size={isMobile ? "sm" : "md"}
             onClick={handleLogout}
             leftIcon={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -400,7 +578,7 @@ const UserHomePage = ({ handleLogout, username }) => {
               </svg>
             }
           >
-            Logout
+            {!isMobile && "Logout"}
           </Button>
         </motion.nav>
 
@@ -423,13 +601,13 @@ const UserHomePage = ({ handleLogout, username }) => {
             {/* Quick Stats */}
             <div style={{
               display: "flex",
-              gap: "1rem",
-              marginTop: "1.5rem",
+              gap: isMobile ? "0.75rem" : "1rem",
+              marginTop: isMobile ? "1rem" : "1.5rem",
               flexWrap: "wrap",
             }}>
               <motion.div
                 style={{
-                  padding: "1rem 1.5rem",
+                  padding: isMobile ? "0.75rem 1rem" : "1rem 1.5rem",
                   background: "rgba(17, 24, 39, 0.8)",
                   backdropFilter: "blur(10px)",
                   borderRadius: "1rem",
@@ -438,26 +616,27 @@ const UserHomePage = ({ handleLogout, username }) => {
                   alignItems: "center",
                   gap: "0.75rem",
                   border: "1px solid rgba(45, 212, 191, 0.2)",
+                  flex: isMobile ? "1" : "none",
                 }}
                 whileHover={{ y: -4, boxShadow: "0 8px 30px rgba(45, 212, 191, 0.2)" }}
               >
                 <div style={{
-                  width: "48px",
-                  height: "48px",
+                  width: isMobile ? "40px" : "48px",
+                  height: isMobile ? "40px" : "48px",
                   background: "linear-gradient(135deg, rgba(45, 212, 191, 0.2) 0%, rgba(45, 212, 191, 0.1) 100%)",
                   borderRadius: "0.75rem",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "1.5rem",
+                  fontSize: isMobile ? "1.25rem" : "1.5rem",
                 }}>
                   🍽️
                 </div>
                 <div>
-                  <div style={{ fontSize: "1.75rem", fontWeight: "700", color: "#2dd4bf" }}>
+                  <div style={{ fontSize: isMobile ? "1.5rem" : "1.75rem", fontWeight: "700", color: "#2dd4bf" }}>
                     {restaurants.length}
                   </div>
-                  <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                  <div style={{ fontSize: isMobile ? "0.7rem" : "0.75rem", color: "#9ca3af" }}>
                     Restaurants Available
                   </div>
                 </div>
@@ -470,17 +649,19 @@ const UserHomePage = ({ handleLogout, username }) => {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            marginBottom: "1.5rem",
+            marginBottom: isMobile ? "1rem" : "1.5rem",
+            flexWrap: "wrap",
+            gap: "0.5rem",
           }}>
             <h2 style={{
               fontFamily: "'Playfair Display', serif",
-              fontSize: "1.5rem",
+              fontSize: isMobile ? "1.25rem" : "1.5rem",
               fontWeight: "600",
               color: "#f3f4f6",
             }}>
               Featured Restaurants
             </h2>
-            <Badge variant="primary" size="md">
+            <Badge variant="primary" size={isMobile ? "sm" : "md"}>
               {restaurants.length} Available
             </Badge>
           </div>
@@ -489,7 +670,7 @@ const UserHomePage = ({ handleLogout, username }) => {
           {error ? (
             <motion.div
               style={{
-                padding: "3rem",
+                padding: isMobile ? "2rem" : "3rem",
                 textAlign: "center",
                 background: "rgba(127, 29, 29, 0.2)",
                 borderRadius: "1rem",
@@ -527,7 +708,7 @@ const UserHomePage = ({ handleLogout, username }) => {
                   }}>
                     {/* Card Header with Gradient */}
                     <div style={{
-                      height: "140px",
+                      height: isMobile ? "120px" : "140px",
                       background: cardGradients[index % cardGradients.length],
                       position: "relative",
                       display: "flex",
@@ -535,7 +716,7 @@ const UserHomePage = ({ handleLogout, username }) => {
                       justifyContent: "center",
                     }}>
                       <motion.span
-                        style={{ fontSize: "3.5rem" }}
+                        style={{ fontSize: isMobile ? "2.5rem" : "3.5rem" }}
                         animate={{ y: [0, -5, 0] }}
                         transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                       >
@@ -557,10 +738,10 @@ const UserHomePage = ({ handleLogout, username }) => {
                     </div>
 
                     {/* Card Content */}
-                    <div style={{ padding: "1.5rem" }}>
+                    <div style={{ padding: isMobile ? "1rem" : "1.5rem" }}>
                       <h3 style={{
                         fontFamily: "'Playfair Display', serif",
-                        fontSize: "1.25rem",
+                        fontSize: isMobile ? "1.1rem" : "1.25rem",
                         fontWeight: "700",
                         color: "#f3f4f6",
                         marginBottom: "0.5rem",
@@ -573,7 +754,7 @@ const UserHomePage = ({ handleLogout, username }) => {
                         alignItems: "center",
                         gap: "0.5rem",
                         color: "#9ca3af",
-                        fontSize: "0.875rem",
+                        fontSize: isMobile ? "0.8rem" : "0.875rem",
                         marginBottom: "0.75rem",
                       }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -589,6 +770,8 @@ const UserHomePage = ({ handleLogout, username }) => {
                         justifyContent: "space-between",
                         paddingTop: "1rem",
                         borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                        flexWrap: "wrap",
+                        gap: "0.5rem",
                       }}>
                         <StarRating
                           rating={restaurant.averageRating || 0}

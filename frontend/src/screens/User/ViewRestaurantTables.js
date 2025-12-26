@@ -26,6 +26,17 @@ const ViewRestaurantTables = ({ handleLogout }) => {
   const [username, setUsername] = useState(null);
   const [reservationID, setReservationID] = useState(null);
   const [waitlistStatus, setWaitlistStatus] = useState({});
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   const fetchTables = useCallback(async () => {
     try {
@@ -230,7 +241,7 @@ const ViewRestaurantTables = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
     backdropFilter: "blur(10px)",
@@ -243,7 +254,7 @@ const ViewRestaurantTables = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "1000px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   if (isLoading) return <PageLoading message="Loading available tables..." />;
@@ -257,17 +268,25 @@ const ViewRestaurantTables = ({ handleLogout }) => {
             color: "rgba(255, 255, 255, 0.9)",
             background: "transparent",
             border: "none",
-            padding: "0.625rem 1.25rem",
+            padding: isMobile ? "0.5rem 0.75rem" : "0.625rem 1.25rem",
             borderRadius: "12px",
             fontWeight: "500",
             cursor: "pointer",
+            fontSize: isMobile ? "0.8rem" : "0.875rem",
           }}
           whileHover={{ background: "rgba(255,255,255,0.2)" }}
           onClick={() => navigate("/user-home")}
         >
-          Home
+          {isMobile ? "🏠" : "Home"}
         </motion.button>
-        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+        <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+          {isMobile ? "" : "Logout"}
+          {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>}
+        </Button>
       </motion.nav>
 
       <div style={contentStyles}>
@@ -275,18 +294,18 @@ const ViewRestaurantTables = ({ handleLogout }) => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ marginBottom: "2rem" }}
+          style={{ marginBottom: isMobile ? "1.5rem" : "2rem" }}
         >
           <h1 style={{
             fontFamily: "var(--font-display)",
-            fontSize: "2rem",
+            fontSize: isMobile ? "1.5rem" : "2rem",
             fontWeight: "700",
             color: "#f3f4f6",
             marginBottom: "0.5rem",
           }}>
             Available Tables
           </h1>
-          <p style={{ color: "#9ca3af" }}>
+          <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>
             Select a table to make your reservation at {restaurantData?.name || "the restaurant"}
           </p>
         </motion.div>
@@ -301,7 +320,7 @@ const ViewRestaurantTables = ({ handleLogout }) => {
             border: "1px solid rgba(239, 68, 68, 0.3)",
             backdropFilter: "blur(10px)",
           }}>
-            <p style={{ color: "#ef4444", textAlign: "center" }}>{error}</p>
+            <p style={{ color: "#ef4444", textAlign: "center", fontSize: isMobile ? "0.875rem" : "1rem" }}>{error}</p>
           </div>
         )}
 
@@ -321,19 +340,19 @@ const ViewRestaurantTables = ({ handleLogout }) => {
                     alignItems: "center",
                     flexWrap: "wrap",
                     gap: "1rem",
-                    padding: "1.5rem",
+                    padding: isMobile ? "1rem" : "1.5rem",
                     background: "rgba(17, 24, 39, 0.8)",
                     backdropFilter: "blur(10px)",
                     border: "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "16px",
+                    borderRadius: isMobile ? "12px" : "16px",
                     boxShadow: "0 0 20px rgba(45, 212, 191, 0.1)",
                     transition: "all 0.3s ease",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.75rem" : "1rem", flex: 1 }}>
                     <div style={{
-                      width: "50px",
-                      height: "50px",
+                      width: isMobile ? "40px" : "50px",
+                      height: isMobile ? "40px" : "50px",
                       background: table.isAvailable
                         ? "linear-gradient(135deg, rgba(45, 212, 191, 0.3) 0%, rgba(45, 212, 191, 0.1) 100%)"
                         : "linear-gradient(135deg, rgba(251, 191, 36, 0.3) 0%, rgba(251, 191, 36, 0.1) 100%)",
@@ -341,19 +360,20 @@ const ViewRestaurantTables = ({ handleLogout }) => {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      fontSize: "1.5rem",
+                      fontSize: isMobile ? "1.25rem" : "1.5rem",
                       border: table.isAvailable
                         ? "1px solid rgba(45, 212, 191, 0.3)"
                         : "1px solid rgba(251, 191, 36, 0.3)",
+                      flexShrink: 0,
                     }}>
                       🪑
                     </div>
                     <div>
-                      <h3 style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem" }}>
+                      <h3 style={{ fontWeight: "600", color: "#f3f4f6", marginBottom: "0.25rem", fontSize: isMobile ? "0.9rem" : "1rem" }}>
                         Table #{table.tableID}
                       </h3>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                        <span style={{ fontSize: "0.875rem", color: "#9ca3af" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                        <span style={{ fontSize: isMobile ? "0.75rem" : "0.875rem", color: "#9ca3af" }}>
                           Seats {table.seatingCapacity}
                         </span>
                         <Badge variant={table.isAvailable ? "success" : "warning"} size="sm">
@@ -362,30 +382,32 @@ const ViewRestaurantTables = ({ handleLogout }) => {
                       </div>
                     </div>
                   </div>
-                  {table.isAvailable ? (
-                    <Button variant="primary" onClick={() => handleReserve(table)}>
-                      Reserve Now
-                    </Button>
-                  ) : waitlistStatus[table.tableID] ? (
-                    <Badge variant="info" size="md">Already on Waitlist</Badge>
-                  ) : (
-                    <Button variant="warning" onClick={() => handleJoinWaitList(table)}>
-                      Join Waitlist
-                    </Button>
-                  )}
+                  <div style={{ width: isMobile ? "100%" : "auto" }}>
+                    {table.isAvailable ? (
+                      <Button variant="primary" size={isMobile ? "md" : "md"} fullWidth={isMobile} onClick={() => handleReserve(table)}>
+                        Reserve Now
+                      </Button>
+                    ) : waitlistStatus[table.tableID] ? (
+                      <Badge variant="info" size="md">Already on Waitlist</Badge>
+                    ) : (
+                      <Button variant="warning" size={isMobile ? "md" : "md"} fullWidth={isMobile} onClick={() => handleJoinWaitList(table)}>
+                        Join Waitlist
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ))
           ) : (
             <div style={{
               textAlign: "center",
-              padding: "3rem",
+              padding: isMobile ? "2rem" : "3rem",
               background: "rgba(17, 24, 39, 0.8)",
               backdropFilter: "blur(10px)",
               border: "1px solid rgba(255, 255, 255, 0.08)",
               borderRadius: "16px",
             }}>
-              <span style={{ fontSize: "3rem", marginBottom: "1rem", display: "block" }}>🍽️</span>
+              <span style={{ fontSize: isMobile ? "2.5rem" : "3rem", marginBottom: "1rem", display: "block" }}>🍽️</span>
               <p style={{ color: "#9ca3af" }}>No tables available at the moment.</p>
             </div>
           )}
@@ -401,33 +423,33 @@ const ViewRestaurantTables = ({ handleLogout }) => {
             >
               <div style={{
                 marginBottom: "2rem",
-                padding: "2rem",
+                padding: isMobile ? "1.25rem" : "2rem",
                 background: "rgba(17, 24, 39, 0.8)",
                 backdropFilter: "blur(10px)",
                 border: "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "16px",
+                borderRadius: isMobile ? "12px" : "16px",
                 boxShadow: "0 0 30px rgba(167, 139, 250, 0.2)",
               }}>
                 <h2 style={{
                   fontFamily: "var(--font-display)",
-                  fontSize: "1.5rem",
+                  fontSize: isMobile ? "1.25rem" : "1.5rem",
                   fontWeight: "600",
                   color: "#f3f4f6",
-                  marginBottom: "1.5rem",
+                  marginBottom: isMobile ? "1rem" : "1.5rem",
                 }}>
                   Reserve Table #{selectedTable.tableID}
                 </h2>
-                <div style={{ display: "grid", gap: "1.25rem" }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
+                <div style={{ display: "grid", gap: isMobile ? "1rem" : "1.25rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
                     <Input label="Date" type="date" name="reservationDate" value={reservationDetails.reservationDate} onChange={handleChange} required />
                     <Input label="Start Time" type="time" name="startTime" value={reservationDetails.startTime} onChange={handleChange} required />
                     <Input label="End Time" type="time" name="endTime" value={reservationDetails.endTime} onChange={handleChange} required />
                     <Input label="Party Size" type="number" name="partySize" min="1" max={selectedTable.seatingCapacity} value={reservationDetails.partySize || ""} onChange={handleChange} required />
                   </div>
                   <Textarea label="Special Requests" name="specialRequests" placeholder="Any dietary requirements or special occasions?" value={reservationDetails.specialRequests} onChange={handleChange} rows={3} />
-                  <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
-                    <Button variant="secondary" onClick={() => setSelectedTable(null)}>Cancel</Button>
-                    <Button variant="success" onClick={handleSubmitReservation} isLoading={isSubmitting}>Confirm Reservation</Button>
+                  <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", flexDirection: isMobile ? "column-reverse" : "row" }}>
+                    <Button variant="secondary" fullWidth={isMobile} onClick={() => setSelectedTable(null)}>Cancel</Button>
+                    <Button variant="success" fullWidth={isMobile} onClick={handleSubmitReservation} isLoading={isSubmitting}>Confirm Reservation</Button>
                   </div>
                 </div>
               </div>
@@ -444,23 +466,23 @@ const ViewRestaurantTables = ({ handleLogout }) => {
               exit={{ opacity: 0, y: -20 }}
             >
               <div style={{
-                padding: "2rem",
+                padding: isMobile ? "1.25rem" : "2rem",
                 background: "rgba(17, 24, 39, 0.8)",
                 backdropFilter: "blur(10px)",
                 border: "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "16px",
+                borderRadius: isMobile ? "12px" : "16px",
                 boxShadow: "0 0 30px rgba(251, 191, 36, 0.2)",
               }}>
                 <h2 style={{
                   fontFamily: "var(--font-display)",
-                  fontSize: "1.5rem",
+                  fontSize: isMobile ? "1.25rem" : "1.5rem",
                   fontWeight: "600",
                   color: "#f3f4f6",
                   marginBottom: "0.5rem",
                 }}>
                   Pre-Order Your Meal
                 </h2>
-                <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+                <p style={{ color: "#9ca3af", marginBottom: "1.5rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
                   Add items to your order for Table #{selectedTable.tableID}
                 </p>
                 <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
@@ -471,7 +493,9 @@ const ViewRestaurantTables = ({ handleLogout }) => {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        padding: "1rem",
+                        flexWrap: "wrap",
+                        gap: "1rem",
+                        padding: isMobile ? "0.875rem" : "1rem",
                         background: "rgba(17, 24, 39, 0.6)",
                         borderRadius: "12px",
                         border: orderItems[item.menuItemID] > 0
@@ -480,10 +504,10 @@ const ViewRestaurantTables = ({ handleLogout }) => {
                       }}
                       whileHover={{ scale: 1.01 }}
                     >
-                      <div>
-                        <h4 style={{ fontWeight: "600", color: "#f3f4f6" }}>{item.name}</h4>
-                        <p style={{ fontSize: "0.875rem", color: "#9ca3af" }}>{item.description}</p>
-                        <p style={{ fontWeight: "600", color: "#2dd4bf", marginTop: "0.25rem" }}>PKR {item.price}</p>
+                      <div style={{ flex: 1 }}>
+                        <h4 style={{ fontWeight: "600", color: "#f3f4f6", fontSize: isMobile ? "0.9rem" : "1rem" }}>{item.name}</h4>
+                        <p style={{ fontSize: isMobile ? "0.75rem" : "0.875rem", color: "#9ca3af" }}>{item.description}</p>
+                        <p style={{ fontWeight: "600", color: "#2dd4bf", marginTop: "0.25rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>PKR {item.price}</p>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                         <Button variant="secondary" size="sm" onClick={() => handleQuantityChange(item.menuItemID, "decrement")}>-</Button>

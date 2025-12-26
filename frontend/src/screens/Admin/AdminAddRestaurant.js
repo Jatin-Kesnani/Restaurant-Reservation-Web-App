@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import axios from 'axios';
@@ -15,6 +15,17 @@ const AdminAddRestaurant = ({ handleLogout }) => {
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -57,7 +68,7 @@ const AdminAddRestaurant = ({ handleLogout }) => {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '1rem 2rem',
+    padding: isMobile ? '0.75rem 1rem' : '1rem 2rem',
     background: 'linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)',
     borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
     position: 'sticky',
@@ -78,7 +89,7 @@ const AdminAddRestaurant = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: '600px',
     margin: '0 auto',
-    padding: '2rem',
+    padding: isMobile ? '1rem' : '2rem',
   };
 
   const messageStyles = {
@@ -109,52 +120,76 @@ const AdminAddRestaurant = ({ handleLogout }) => {
           whileTap={{ scale: 0.98 }}
         >
           <div style={{
-            width: '40px',
-            height: '40px',
+            width: isMobile ? '36px' : '40px',
+            height: isMobile ? '36px' : '40px',
             background: 'linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)',
             borderRadius: 'var(--radius-lg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '1.25rem',
+            fontSize: isMobile ? '1.1rem' : '1.25rem',
             boxShadow: '0 0 30px rgba(45, 212, 191, 0.3)',
           }}>
             🍽️
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: '700', fontSize: '1.125rem', color: '#f3f4f6' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: '700', fontSize: isMobile ? '1rem' : '1.125rem', color: '#f3f4f6' }}>
               DineReserve
             </div>
             <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>Admin Portal</div>
           </div>
         </motion.div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Button variant="secondary" onClick={() => navigate('/admin-home')}>
-            Back to Dashboard
-          </Button>
-          <Button variant="danger" onClick={handleLogout}>
-            Logout
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {!isMobile && (
+            <Button variant="secondary" size="sm" onClick={() => navigate('/admin-home')}>
+              Back
+            </Button>
+          )}
+          <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+            {isMobile ? "" : "Logout"}
+            {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>}
           </Button>
         </div>
       </motion.nav>
 
       <div style={contentStyles}>
+        {/* Back Button for Mobile */}
+        {isMobile && (
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            style={{ marginBottom: '1rem' }}
+          >
+            <Button variant="secondary" size="sm" onClick={() => navigate('/admin-home')}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.5rem' }}>
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              Back to Dashboard
+            </Button>
+          </motion.div>
+        )}
+
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ marginBottom: '2rem', textAlign: 'center' }}
+          style={{ marginBottom: isMobile ? '1.5rem' : '2rem', textAlign: 'center' }}
         >
           <h1 style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '2rem',
+            fontSize: isMobile ? '1.5rem' : '2rem',
             fontWeight: '700',
             color: '#f3f4f6',
             marginBottom: '0.5rem',
           }}>
             Add New Restaurant
           </h1>
-          <p style={{ color: '#9ca3af' }}>
+          <p style={{ color: '#9ca3af', fontSize: isMobile ? '0.875rem' : '1rem' }}>
             Fill in the details to register a new restaurant
           </p>
         </motion.div>
@@ -165,13 +200,13 @@ const AdminAddRestaurant = ({ handleLogout }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card variant="elevated" padding="xl" style={{
+          <Card variant="elevated" padding={isMobile ? "lg" : "xl"} style={{
             background: 'rgba(17, 24, 39, 0.8)',
             border: '1px solid rgba(255, 255, 255, 0.08)',
             backdropFilter: 'blur(10px)',
             boxShadow: '0 0 30px rgba(45, 212, 191, 0.3)',
           }}>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '1rem' : '1.25rem' }}>
               <Input
                 label="Restaurant Name"
                 name="name"
@@ -222,7 +257,7 @@ const AdminAddRestaurant = ({ handleLogout }) => {
                 value={formData.description}
                 onChange={handleChange}
                 placeholder="Enter restaurant description"
-                rows={4}
+                rows={isMobile ? 3 : 4}
               />
 
               {message && (

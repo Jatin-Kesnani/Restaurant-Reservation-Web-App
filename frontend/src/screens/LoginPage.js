@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button, Input } from '../components/ui';
@@ -8,7 +8,20 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+      setIsTablet(window.innerWidth >= 768 && window.innerWidth < 1024);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -57,14 +70,19 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: '3rem',
+    padding: isMobile ? '1.5rem' : isTablet ? '2rem' : '3rem',
     position: 'relative',
     zIndex: 1,
+    minHeight: '100vh',
   };
 
   const rightPanelStyles = {
     flex: 1,
-    display: 'none',
+    display: isMobile || isTablet ? 'none' : 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: '3rem',
     background: 'linear-gradient(135deg, #1a7a8f 0%, #5b4ea3 100%)',
     position: 'relative',
     overflow: 'hidden',
@@ -72,11 +90,11 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
 
   const formContainerStyles = {
     width: '100%',
-    maxWidth: '420px',
-    padding: '2.5rem',
+    maxWidth: isMobile ? '100%' : '420px',
+    padding: isMobile ? '1.5rem' : '2.5rem',
     background: 'rgba(17, 24, 39, 0.8)',
     backdropFilter: 'blur(20px)',
-    borderRadius: '1.5rem',
+    borderRadius: isMobile ? '1rem' : '1.5rem',
     boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(45, 212, 191, 0.1)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
   };
@@ -85,25 +103,25 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    marginBottom: '2rem',
+    marginBottom: isMobile ? '1.5rem' : '2rem',
   };
 
   const logoIconStyles = {
-    width: '80px',
-    height: '80px',
+    width: isMobile ? '64px' : '80px',
+    height: isMobile ? '64px' : '80px',
     background: 'linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)',
-    borderRadius: '1.5rem',
+    borderRadius: isMobile ? '1rem' : '1.5rem',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '2.5rem',
+    fontSize: isMobile ? '2rem' : '2.5rem',
     boxShadow: '0 0 30px rgba(45, 212, 191, 0.4)',
     marginBottom: '1rem',
   };
 
   const titleStyles = {
     fontFamily: "'Playfair Display', serif",
-    fontSize: '2rem',
+    fontSize: isMobile ? '1.5rem' : '2rem',
     fontWeight: '700',
     color: '#f3f4f6',
     marginBottom: '0.5rem',
@@ -111,16 +129,16 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
   };
 
   const subtitleStyles = {
-    fontSize: '0.95rem',
+    fontSize: isMobile ? '0.875rem' : '0.95rem',
     color: '#9ca3af',
     textAlign: 'center',
-    marginBottom: '2rem',
+    marginBottom: isMobile ? '1.5rem' : '2rem',
   };
 
   const formStyles = {
     display: 'flex',
     flexDirection: 'column',
-    gap: '1.25rem',
+    gap: isMobile ? '1rem' : '1.25rem',
   };
 
   const linkContainerStyles = {
@@ -150,27 +168,18 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
     gap: '0.5rem',
   };
 
-  // Responsive styles for larger screens
-  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
-    rightPanelStyles.display = 'flex';
-    rightPanelStyles.flexDirection = 'column';
-    rightPanelStyles.justifyContent = 'center';
-    rightPanelStyles.alignItems = 'center';
-    rightPanelStyles.padding = '3rem';
-  }
-
   return (
     <div style={pageStyles}>
-      {/* Animated Background Gradient Orbs */}
+      {/* Animated Background Gradient Orbs - Smaller on mobile */}
       <motion.div
         style={{
           position: 'absolute',
-          width: '600px',
-          height: '600px',
+          width: isMobile ? '300px' : '600px',
+          height: isMobile ? '300px' : '600px',
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(45, 212, 191, 0.15) 0%, transparent 70%)',
-          top: '-200px',
-          right: '-100px',
+          top: isMobile ? '-100px' : '-200px',
+          right: isMobile ? '-50px' : '-100px',
           filter: 'blur(40px)',
         }}
         animate={{
@@ -186,12 +195,12 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
       <motion.div
         style={{
           position: 'absolute',
-          width: '500px',
-          height: '500px',
+          width: isMobile ? '250px' : '500px',
+          height: isMobile ? '250px' : '500px',
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(167, 139, 250, 0.15) 0%, transparent 70%)',
-          bottom: '-150px',
-          left: '-100px',
+          bottom: isMobile ? '-75px' : '-150px',
+          left: isMobile ? '-50px' : '-100px',
           filter: 'blur(40px)',
         }}
         animate={{
@@ -205,32 +214,9 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
           delay: 1,
         }}
       />
-      <motion.div
-        style={{
-          position: 'absolute',
-          width: '300px',
-          height: '300px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, transparent 70%)',
-          top: '40%',
-          left: '30%',
-          filter: 'blur(30px)',
-        }}
-        animate={{
-          scale: [1, 1.4, 1],
-          x: [0, 50, 0],
-          y: [0, -30, 0],
-        }}
-        transition={{
-          duration: 12,
-          repeat: Infinity,
-          ease: 'easeInOut',
-          delay: 2,
-        }}
-      />
 
-      {/* Floating Particles */}
-      {[...Array(6)].map((_, i) => (
+      {/* Floating Particles - Fewer on mobile */}
+      {[...Array(isMobile ? 3 : 6)].map((_, i) => (
         <motion.div
           key={i}
           style={{
@@ -358,7 +344,7 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
               size="lg"
               fullWidth
               isLoading={isLoading}
-              style={{ marginTop: '0.5rem' }}
+              style={{ marginTop: '0.5rem', minHeight: '48px' }}
             >
               Sign In
             </Button>
@@ -379,16 +365,12 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
         </motion.div>
       </div>
 
-      {/* Right Panel - Decorative (visible on larger screens) */}
+      {/* Right Panel - Decorative (hidden on mobile/tablet) */}
       <motion.div
-        style={{
-          ...rightPanelStyles,
-          display: 'flex',
-        }}
+        style={rightPanelStyles}
         initial={{ x: 100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.6, delay: 0.2 }}
-        className="hidden lg:flex"
       >
         <div style={{
           display: 'flex',
@@ -423,17 +405,6 @@ function LoginPage({ setToken, setIsAdmin, setUsername }) {
             }}
             animate={{ rotate: -360 }}
             transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
-          />
-          <motion.div
-            style={{
-              position: 'absolute',
-              width: '500px',
-              height: '500px',
-              border: '1px solid rgba(255,255,255,0.03)',
-              borderRadius: '50%',
-            }}
-            animate={{ rotate: 360 }}
-            transition={{ duration: 50, repeat: Infinity, ease: 'linear' }}
           />
 
           <motion.div

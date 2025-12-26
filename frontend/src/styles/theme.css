@@ -740,14 +740,156 @@ a:hover {
   text-shadow: 0 0 10px rgba(251, 191, 36, 0.5), 0 0 20px rgba(251, 191, 36, 0.3);
 }
 
-/* Responsive Typography */
+/* ============================================
+   Responsive Design System
+   ============================================ */
+
+/* Responsive Typography & Spacing */
+@media (max-width: 1024px) {
+  :root {
+    --space-responsive: var(--space-4);
+  }
+
+  .container {
+    padding: 0 var(--space-5);
+  }
+}
+
 @media (max-width: 768px) {
+  :root {
+    --space-responsive: var(--space-3);
+  }
+
   h1 { font-size: var(--text-3xl); }
   h2 { font-size: var(--text-2xl); }
   h3 { font-size: var(--text-xl); }
+  h4 { font-size: var(--text-lg); }
 
   .container {
     padding: 0 var(--space-4);
+  }
+
+  /* Touch-friendly button sizing */
+  .btn {
+    min-height: 44px;
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  /* Better input sizing for touch */
+  .input {
+    min-height: 44px;
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --space-responsive: var(--space-2);
+  }
+
+  h1 { font-size: var(--text-2xl); }
+  h2 { font-size: var(--text-xl); }
+  h3 { font-size: var(--text-lg); }
+  h4 { font-size: var(--text-base); }
+
+  .container {
+    padding: 0 var(--space-3);
+  }
+}
+
+/* Responsive Visibility Utilities */
+.hide-mobile {
+  display: block;
+}
+
+.show-mobile {
+  display: none !important;
+}
+
+.hide-tablet {
+  display: block;
+}
+
+.show-tablet {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .hide-mobile {
+    display: none !important;
+  }
+
+  .show-mobile {
+    display: block !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .hide-tablet {
+    display: none !important;
+  }
+
+  .show-tablet {
+    display: block !important;
+  }
+}
+
+/* Responsive Flex Utilities */
+.flex-col-mobile {
+  display: flex;
+}
+
+@media (max-width: 768px) {
+  .flex-col-mobile {
+    flex-direction: column;
+  }
+}
+
+/* Responsive Grid Utilities */
+.grid-responsive {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-6);
+}
+
+@media (max-width: 768px) {
+  .grid-responsive {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+
+/* Mobile-first card adjustments */
+@media (max-width: 768px) {
+  .card {
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* Safe area padding for notched phones */
+@supports (padding: max(0px)) {
+  .safe-area-bottom {
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .safe-area-top {
+    padding-top: max(var(--space-4), env(safe-area-inset-top));
+  }
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

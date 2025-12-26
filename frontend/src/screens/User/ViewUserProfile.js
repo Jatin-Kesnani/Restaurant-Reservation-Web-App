@@ -15,7 +15,18 @@ const ViewUserProfile = ({ handleLogout }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   useEffect(() => {
     const fetchUserDetails = async () => {
@@ -79,7 +90,7 @@ const ViewUserProfile = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
     backdropFilter: "blur(10px)",
@@ -92,7 +103,7 @@ const ViewUserProfile = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "600px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   if (loading) return <PageLoading message="Loading your profile..." />;
@@ -121,17 +132,25 @@ const ViewUserProfile = ({ handleLogout }) => {
             color: "rgba(255, 255, 255, 0.9)",
             background: "transparent",
             border: "none",
-            padding: "0.625rem 1.25rem",
+            padding: isMobile ? "0.5rem 0.75rem" : "0.625rem 1.25rem",
             borderRadius: "12px",
             fontWeight: "500",
             cursor: "pointer",
+            fontSize: isMobile ? "0.8rem" : "0.875rem",
           }}
           whileHover={{ background: "rgba(255,255,255,0.2)" }}
           onClick={() => navigate("/user-home")}
         >
-          Home
+          {isMobile ? "🏠" : "Home"}
         </motion.button>
-        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+        <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+          {isMobile ? "" : "Logout"}
+          {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>}
+        </Button>
       </motion.nav>
 
       <div style={contentStyles}>
@@ -139,18 +158,18 @@ const ViewUserProfile = ({ handleLogout }) => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ marginBottom: "2rem", textAlign: "center" }}
+          style={{ marginBottom: isMobile ? "1.5rem" : "2rem", textAlign: "center" }}
         >
           <h1 style={{
             fontFamily: "var(--font-display)",
-            fontSize: "2rem",
+            fontSize: isMobile ? "1.5rem" : "2rem",
             fontWeight: "700",
             color: "#f3f4f6",
             marginBottom: "0.5rem",
           }}>
             My Profile
           </h1>
-          <p style={{ color: "#9ca3af" }}>
+          <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>
             Manage your account settings
           </p>
         </motion.div>
@@ -163,7 +182,7 @@ const ViewUserProfile = ({ handleLogout }) => {
         >
           <div style={{
             overflow: "hidden",
-            borderRadius: "16px",
+            borderRadius: isMobile ? "12px" : "16px",
             background: "rgba(17, 24, 39, 0.8)",
             backdropFilter: "blur(10px)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -171,23 +190,23 @@ const ViewUserProfile = ({ handleLogout }) => {
           }}>
             {/* Profile Header */}
             <div style={{
-              height: "120px",
+              height: isMobile ? "100px" : "120px",
               background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 50%, #fbbf24 100%)",
               position: "relative",
             }}>
               <div style={{
                 position: "absolute",
-                bottom: "-40px",
+                bottom: isMobile ? "-30px" : "-40px",
                 left: "50%",
                 transform: "translateX(-50%)",
-                width: "80px",
-                height: "80px",
+                width: isMobile ? "60px" : "80px",
+                height: isMobile ? "60px" : "80px",
                 background: "rgba(17, 24, 39, 0.9)",
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "2.5rem",
+                fontSize: isMobile ? "1.75rem" : "2.5rem",
                 boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
                 border: "4px solid rgba(45, 212, 191, 0.5)",
               }}>
@@ -196,17 +215,17 @@ const ViewUserProfile = ({ handleLogout }) => {
             </div>
 
             {/* Profile Info */}
-            <div style={{ padding: "3.5rem 2rem 2rem", textAlign: "center" }}>
+            <div style={{ padding: isMobile ? "2.5rem 1.25rem 1.25rem" : "3.5rem 2rem 2rem", textAlign: "center" }}>
               <h2 style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "1.5rem",
+                fontSize: isMobile ? "1.25rem" : "1.5rem",
                 fontWeight: "700",
                 color: "#f3f4f6",
                 marginBottom: "0.5rem",
               }}>
                 {userDetails?.firstName} {userDetails?.lastName}
               </h2>
-              <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+              <p style={{ color: "#9ca3af", marginBottom: "1.5rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
                 @{userDetails?.username}
               </p>
 
@@ -215,43 +234,45 @@ const ViewUserProfile = ({ handleLogout }) => {
                 flexDirection: "column",
                 gap: "1rem",
                 background: "rgba(17, 24, 39, 0.6)",
-                padding: "1.5rem",
+                padding: isMobile ? "1rem" : "1.5rem",
                 borderRadius: "12px",
                 marginBottom: "1.5rem",
                 border: "1px solid rgba(255, 255, 255, 0.08)",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                   <div style={{
-                    width: "36px",
-                    height: "36px",
+                    width: isMobile ? "32px" : "36px",
+                    height: isMobile ? "32px" : "36px",
                     background: "linear-gradient(135deg, rgba(45, 212, 191, 0.3) 0%, rgba(45, 212, 191, 0.1) 100%)",
                     borderRadius: "8px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     border: "1px solid rgba(45, 212, 191, 0.3)",
+                    flexShrink: 0,
                   }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" strokeWidth="2">
                       <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                       <polyline points="22,6 12,13 2,6" />
                     </svg>
                   </div>
-                  <div style={{ textAlign: "left" }}>
+                  <div style={{ textAlign: "left", overflow: "hidden" }}>
                     <p style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Email</p>
-                    <p style={{ fontWeight: "500", color: "#f3f4f6" }}>{userDetails?.email}</p>
+                    <p style={{ fontWeight: "500", color: "#f3f4f6", fontSize: isMobile ? "0.875rem" : "1rem", overflow: "hidden", textOverflow: "ellipsis" }}>{userDetails?.email}</p>
                   </div>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                   <div style={{
-                    width: "36px",
-                    height: "36px",
+                    width: isMobile ? "32px" : "36px",
+                    height: isMobile ? "32px" : "36px",
                     background: "linear-gradient(135deg, rgba(167, 139, 250, 0.3) 0%, rgba(167, 139, 250, 0.1) 100%)",
                     borderRadius: "8px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     border: "1px solid rgba(167, 139, 250, 0.3)",
+                    flexShrink: 0,
                   }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="2">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -260,7 +281,7 @@ const ViewUserProfile = ({ handleLogout }) => {
                   </div>
                   <div style={{ textAlign: "left" }}>
                     <p style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Username</p>
-                    <p style={{ fontWeight: "500", color: "#f3f4f6" }}>{userDetails?.username}</p>
+                    <p style={{ fontWeight: "500", color: "#f3f4f6", fontSize: isMobile ? "0.875rem" : "1rem" }}>{userDetails?.username}</p>
                   </div>
                 </div>
               </div>
@@ -269,7 +290,7 @@ const ViewUserProfile = ({ handleLogout }) => {
               <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                 <Button
                   variant="primary"
-                  size="lg"
+                  size={isMobile ? "md" : "lg"}
                   fullWidth
                   onClick={() => setIsModalOpen(true)}
                   leftIcon={
@@ -283,7 +304,7 @@ const ViewUserProfile = ({ handleLogout }) => {
                 </Button>
                 <Button
                   variant="danger"
-                  size="lg"
+                  size={isMobile ? "md" : "lg"}
                   fullWidth
                   onClick={handleDeleteAccount}
                   leftIcon={
@@ -306,6 +327,7 @@ const ViewUserProfile = ({ handleLogout }) => {
         isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setPasswordError(''); }}
         title="Change Password"
+        size={isMobile ? "full" : "md"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>

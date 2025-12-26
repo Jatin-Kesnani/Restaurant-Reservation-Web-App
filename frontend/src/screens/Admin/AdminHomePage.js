@@ -15,7 +15,18 @@ const AdminHomePage = ({ handleLogout }) => {
     contactNumber: "",
   });
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   useEffect(() => {
     fetchRestaurants();
@@ -84,7 +95,7 @@ const AdminHomePage = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
     position: "sticky",
@@ -104,21 +115,21 @@ const AdminHomePage = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "1400px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   const headerStyles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: "2rem",
+    marginBottom: isMobile ? "1.5rem" : "2rem",
     flexWrap: "wrap",
     gap: "1rem",
   };
 
   const titleStyles = {
     fontFamily: "var(--font-display)",
-    fontSize: "2rem",
+    fontSize: isMobile ? "1.5rem" : "2rem",
     fontWeight: "700",
     color: "#f3f4f6",
     marginBottom: "0.5rem",
@@ -126,8 +137,8 @@ const AdminHomePage = ({ handleLogout }) => {
 
   const gridStyles = {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))",
-    gap: "1.5rem",
+    gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(320px, 1fr))",
+    gap: isMobile ? "1rem" : "1.5rem",
   };
 
   const containerVariants = {
@@ -152,26 +163,33 @@ const AdminHomePage = ({ handleLogout }) => {
       >
         <div style={brandStyles}>
           <div style={{
-            width: "40px",
-            height: "40px",
+            width: isMobile ? "36px" : "40px",
+            height: isMobile ? "36px" : "40px",
             background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
             borderRadius: "var(--radius-lg)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: "1.25rem",
+            fontSize: isMobile ? "1.1rem" : "1.25rem",
             boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
           }}>
             🍽️
           </div>
           <div>
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: "1.125rem", color: "#f3f4f6" }}>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: isMobile ? "1rem" : "1.125rem", color: "#f3f4f6" }}>
               DineReserve
             </div>
             <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Admin Portal</div>
           </div>
         </div>
-        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+        <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+          {isMobile ? "" : "Logout"}
+          {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>}
+        </Button>
       </motion.nav>
 
       <div style={contentStyles}>
@@ -183,13 +201,14 @@ const AdminHomePage = ({ handleLogout }) => {
         >
           <div>
             <h1 style={titleStyles}>Restaurant Management</h1>
-            <p style={{ color: "#9ca3af" }}>
+            <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>
               Manage all restaurants, menus, tables, and reservations
             </p>
           </div>
           <Button
             variant="primary"
-            size="lg"
+            size={isMobile ? "md" : "lg"}
+            fullWidth={isMobile}
             onClick={() => navigate("/add-restaurant")}
             leftIcon={
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -206,9 +225,9 @@ const AdminHomePage = ({ handleLogout }) => {
         <motion.div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(200px, 1fr))",
             gap: "1rem",
-            marginBottom: "2rem",
+            marginBottom: isMobile ? "1.5rem" : "2rem",
           }}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -219,9 +238,9 @@ const AdminHomePage = ({ handleLogout }) => {
             boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-              <div style={{ fontSize: "2.5rem" }}>🏪</div>
+              <div style={{ fontSize: isMobile ? "2rem" : "2.5rem" }}>🏪</div>
               <div style={{ color: "#f3f4f6" }}>
-                <div style={{ fontSize: "2rem", fontWeight: "700" }}>{restaurants.length}</div>
+                <div style={{ fontSize: isMobile ? "1.5rem" : "2rem", fontWeight: "700" }}>{restaurants.length}</div>
                 <div style={{ fontSize: "0.875rem", opacity: 0.9 }}>Total Restaurants</div>
               </div>
             </div>
@@ -262,27 +281,28 @@ const AdminHomePage = ({ handleLogout }) => {
               >
                 {/* Card Header */}
                 <div style={{
-                  height: "100px",
+                  height: isMobile ? "80px" : "100px",
                   background: `linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   position: "relative",
                 }}>
-                  <span style={{ fontSize: "2.5rem" }}>🍽️</span>
+                  <span style={{ fontSize: isMobile ? "2rem" : "2.5rem" }}>🍽️</span>
                   <Badge
                     variant="warning"
-                    style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}
+                    size="sm"
+                    style={{ position: "absolute", top: "0.5rem", right: "0.5rem" }}
                   >
                     ID: {restaurant.restaurantID}
                   </Badge>
                 </div>
 
                 {/* Card Content */}
-                <div style={{ padding: "1.5rem" }}>
+                <div style={{ padding: isMobile ? "1rem" : "1.5rem" }}>
                   <h3 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "1.25rem",
+                    fontSize: isMobile ? "1.1rem" : "1.25rem",
                     fontWeight: "700",
                     color: "#f3f4f6",
                     marginBottom: "0.5rem",
@@ -295,7 +315,7 @@ const AdminHomePage = ({ handleLogout }) => {
                     alignItems: "center",
                     gap: "0.5rem",
                     color: "#9ca3af",
-                    fontSize: "0.875rem",
+                    fontSize: isMobile ? "0.8rem" : "0.875rem",
                     marginBottom: "0.75rem",
                   }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -310,6 +330,8 @@ const AdminHomePage = ({ handleLogout }) => {
                     alignItems: "center",
                     justifyContent: "space-between",
                     marginBottom: "1rem",
+                    flexWrap: "wrap",
+                    gap: "0.5rem",
                   }}>
                     <StarRating rating={restaurant.averageRating || 0} size="sm" showValue />
                     <Badge variant={restaurant.averageRating >= 4 ? "success" : "primary"} size="sm">
@@ -361,11 +383,11 @@ const AdminHomePage = ({ handleLogout }) => {
             border: "1px solid rgba(255, 255, 255, 0.08)",
             backdropFilter: "blur(10px)",
           }}>
-            <span style={{ fontSize: "4rem", display: "block", marginBottom: "1rem" }}>🏪</span>
-            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
+            <span style={{ fontSize: isMobile ? "3rem" : "4rem", display: "block", marginBottom: "1rem" }}>🏪</span>
+            <h3 style={{ fontFamily: "var(--font-display)", fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
               No Restaurants Yet
             </h3>
-            <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+            <p style={{ color: "#9ca3af", marginBottom: "1.5rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
               Get started by adding your first restaurant
             </p>
             <Button variant="primary" onClick={() => navigate('/add-restaurant')}>
@@ -380,7 +402,7 @@ const AdminHomePage = ({ handleLogout }) => {
         isOpen={!!editingRestaurant}
         onClose={() => setEditingRestaurant(null)}
         title="Edit Restaurant"
-        size="md"
+        size={isMobile ? "full" : "md"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setEditingRestaurant(null)}>Cancel</Button>

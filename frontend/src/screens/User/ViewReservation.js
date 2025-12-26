@@ -11,6 +11,17 @@ const ViewReservation = ({ handleLogout }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   useEffect(() => {
     const fetchReservations = async () => {
@@ -68,7 +79,7 @@ const ViewReservation = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
     backdropFilter: "blur(10px)",
@@ -81,7 +92,7 @@ const ViewReservation = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "1200px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   if (isLoading) return <PageLoading message="Loading your reservations..." />;
@@ -95,17 +106,25 @@ const ViewReservation = ({ handleLogout }) => {
             color: "rgba(255, 255, 255, 0.9)",
             background: "transparent",
             border: "none",
-            padding: "0.625rem 1.25rem",
+            padding: isMobile ? "0.5rem 0.75rem" : "0.625rem 1.25rem",
             borderRadius: "12px",
             fontWeight: "500",
             cursor: "pointer",
+            fontSize: isMobile ? "0.8rem" : "0.875rem",
           }}
           whileHover={{ background: "rgba(255,255,255,0.2)" }}
           onClick={() => navigate("/user-home")}
         >
-          Home
+          {isMobile ? "🏠" : "Home"}
         </motion.button>
-        <Button variant="danger" onClick={handleLogout}>Logout</Button>
+        <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+          {isMobile ? "" : "Logout"}
+          {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>}
+        </Button>
       </motion.nav>
 
       <div style={contentStyles}>
@@ -113,18 +132,18 @@ const ViewReservation = ({ handleLogout }) => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ marginBottom: "2rem" }}
+          style={{ marginBottom: isMobile ? "1.5rem" : "2rem" }}
         >
           <h1 style={{
             fontFamily: "var(--font-display)",
-            fontSize: "2rem",
+            fontSize: isMobile ? "1.5rem" : "2rem",
             fontWeight: "700",
             color: "#f3f4f6",
             marginBottom: "0.5rem",
           }}>
             My Reservations
           </h1>
-          <p style={{ color: "#9ca3af" }}>
+          <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>
             View and manage your upcoming restaurant reservations
           </p>
         </motion.div>
@@ -134,8 +153,8 @@ const ViewReservation = ({ handleLogout }) => {
           <motion.div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))",
-              gap: "1.5rem",
+              gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(320px, 1fr))",
+              gap: isMobile ? "1rem" : "1.5rem",
             }}
             initial="hidden"
             animate="visible"
@@ -151,7 +170,7 @@ const ViewReservation = ({ handleLogout }) => {
               >
                 <div style={{
                   overflow: "hidden",
-                  borderRadius: "16px",
+                  borderRadius: isMobile ? "12px" : "16px",
                   background: "rgba(17, 24, 39, 0.8)",
                   backdropFilter: "blur(10px)",
                   border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -160,27 +179,28 @@ const ViewReservation = ({ handleLogout }) => {
                 }}>
                   {/* Card Header */}
                   <div style={{
-                    height: "80px",
+                    height: isMobile ? "60px" : "80px",
                     background: `linear-gradient(135deg, #2dd4bf 0%, #a78bfa 50%, #fbbf24 100%)`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     position: "relative",
                   }}>
-                    <span style={{ fontSize: "2rem" }}>🍽️</span>
+                    <span style={{ fontSize: isMobile ? "1.5rem" : "2rem" }}>🍽️</span>
                     <Badge
                       variant="success"
-                      style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}
+                      size="sm"
+                      style={{ position: "absolute", top: "0.5rem", right: "0.5rem" }}
                     >
                       Confirmed
                     </Badge>
                   </div>
 
                   {/* Card Content */}
-                  <div style={{ padding: "1.5rem" }}>
+                  <div style={{ padding: isMobile ? "1rem" : "1.5rem" }}>
                     <h3 style={{
                       fontFamily: "var(--font-display)",
-                      fontSize: "1.25rem",
+                      fontSize: isMobile ? "1.1rem" : "1.25rem",
                       fontWeight: "700",
                       color: "#f3f4f6",
                       marginBottom: "1rem",
@@ -189,7 +209,7 @@ const ViewReservation = ({ handleLogout }) => {
                     </h3>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "1rem" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: isMobile ? "0.8rem" : "0.875rem" }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                           <line x1="16" y1="2" x2="16" y2="6" />
@@ -198,14 +218,14 @@ const ViewReservation = ({ handleLogout }) => {
                         </svg>
                         {reservation.reservationDate}
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: isMobile ? "0.8rem" : "0.875rem" }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" />
                         </svg>
                         {reservation.startTime} - {reservation.endTime}
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: "0.875rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#d1d5db", fontSize: isMobile ? "0.8rem" : "0.875rem" }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                           <circle cx="9" cy="7" r="4" />
@@ -215,8 +235,8 @@ const ViewReservation = ({ handleLogout }) => {
                         Party of {reservation.partySize}
                       </div>
                       {reservation.specialRequests && (
-                        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", color: "#9ca3af", fontSize: "0.875rem", marginTop: "0.5rem" }}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginTop: "2px" }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", color: "#9ca3af", fontSize: isMobile ? "0.75rem" : "0.875rem", marginTop: "0.5rem" }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginTop: "2px", flexShrink: 0 }}>
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                             <polyline points="14 2 14 8 20 8" />
                             <line x1="16" y1="13" x2="8" y2="13" />
@@ -228,12 +248,12 @@ const ViewReservation = ({ handleLogout }) => {
                       )}
                     </div>
 
-                    <div style={{ display: "flex", gap: "0.75rem", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
+                    <div style={{ display: "flex", gap: "0.75rem", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)", flexDirection: isMobile ? "column" : "row" }}>
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => handleViewOrder(reservation.tableReservationID)}
-                        style={{ flex: 1 }}
+                        fullWidth={isMobile}
                       >
                         View Order
                       </Button>
@@ -241,7 +261,7 @@ const ViewReservation = ({ handleLogout }) => {
                         variant="danger"
                         size="sm"
                         onClick={() => handleDeleteReservation(reservation.tableReservationID, reservation.tableID)}
-                        style={{ flex: 1 }}
+                        fullWidth={isMobile}
                       >
                         Cancel
                       </Button>
@@ -255,17 +275,17 @@ const ViewReservation = ({ handleLogout }) => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div style={{
               textAlign: "center",
-              padding: "3rem",
+              padding: isMobile ? "2rem" : "3rem",
               background: "rgba(17, 24, 39, 0.8)",
               backdropFilter: "blur(10px)",
               border: "1px solid rgba(255, 255, 255, 0.08)",
               borderRadius: "16px",
             }}>
-              <span style={{ fontSize: "4rem", display: "block", marginBottom: "1rem" }}>📅</span>
-              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
+              <span style={{ fontSize: isMobile ? "3rem" : "4rem", display: "block", marginBottom: "1rem" }}>📅</span>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "600", color: "#f3f4f6", marginBottom: "0.5rem" }}>
                 No Reservations Yet
               </h3>
-              <p style={{ color: "#9ca3af", marginBottom: "1.5rem" }}>
+              <p style={{ color: "#9ca3af", marginBottom: "1.5rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
                 You haven't made any reservations. Browse restaurants to book your table!
               </p>
               <Button variant="primary" onClick={() => navigate('/user-home')}>
@@ -281,7 +301,7 @@ const ViewReservation = ({ handleLogout }) => {
         isOpen={showModal}
         onClose={() => { setShowModal(false); setSelectedOrder(null); }}
         title="Order Details"
-        size="md"
+        size={isMobile ? "full" : "md"}
       >
         {selectedOrder && selectedOrder[0] && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -293,6 +313,8 @@ const ViewReservation = ({ handleLogout }) => {
               background: "rgba(17, 24, 39, 0.6)",
               borderRadius: "12px",
               border: "1px solid rgba(255, 255, 255, 0.08)",
+              flexWrap: "wrap",
+              gap: "0.5rem",
             }}>
               <div>
                 <p style={{ fontSize: "0.875rem", color: "#9ca3af" }}>Restaurant</p>

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const Modal = ({
@@ -12,6 +12,17 @@ const Modal = ({
   footer,
   className = '',
 }) => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
   // Lock body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
@@ -35,12 +46,21 @@ const Modal = ({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
+  // Determine effective size - on mobile, prefer full size for better UX
+  const effectiveSize = size === 'full' || isMobile ? 'full' : size;
+
   const sizeStyles = {
     sm: { maxWidth: '400px' },
     md: { maxWidth: '500px' },
     lg: { maxWidth: '700px' },
     xl: { maxWidth: '900px' },
-    full: { maxWidth: '95vw', maxHeight: '95vh' },
+    full: {
+      maxWidth: isMobile ? '100vw' : '95vw',
+      maxHeight: isMobile ? '100vh' : '95vh',
+      width: isMobile ? '100vw' : 'auto',
+      height: isMobile ? '100vh' : 'auto',
+      borderRadius: isMobile ? '0' : '1.5rem',
+    },
   };
 
   const overlayStyles = {
@@ -52,22 +72,22 @@ const Modal = ({
     background: 'rgba(0, 0, 0, 0.8)',
     backdropFilter: 'blur(8px)',
     display: 'flex',
-    alignItems: 'center',
+    alignItems: effectiveSize === 'full' && isMobile ? 'stretch' : 'center',
     justifyContent: 'center',
-    padding: '1rem',
+    padding: effectiveSize === 'full' && isMobile ? '0' : '1rem',
     zIndex: 400,
   };
 
   const modalStyles = {
     width: '100%',
-    ...sizeStyles[size],
+    ...sizeStyles[effectiveSize],
     background: 'rgba(17, 24, 39, 0.95)',
     backdropFilter: 'blur(20px)',
-    borderRadius: '1.5rem',
+    borderRadius: effectiveSize === 'full' && isMobile ? '0' : '1.5rem',
     boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(45, 212, 191, 0.1)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: effectiveSize === 'full' && isMobile ? 'none' : '1px solid rgba(255, 255, 255, 0.1)',
     zIndex: 500,
-    maxHeight: '90vh',
+    maxHeight: effectiveSize === 'full' && isMobile ? '100vh' : '90vh',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -77,13 +97,14 @@ const Modal = ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '1.5rem',
+    padding: isMobile ? '1rem' : '1.5rem',
     borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+    paddingTop: effectiveSize === 'full' && isMobile ? 'max(1rem, env(safe-area-inset-top))' : '1.5rem',
   };
 
   const titleStyles = {
     fontFamily: "'Playfair Display', serif",
-    fontSize: '1.25rem',
+    fontSize: isMobile ? '1.1rem' : '1.25rem',
     fontWeight: '700',
     color: '#f3f4f6',
     margin: 0,
@@ -105,17 +126,20 @@ const Modal = ({
 
   const bodyStyles = {
     flex: 1,
-    padding: '1.5rem',
+    padding: isMobile ? '1rem' : '1.5rem',
     overflowY: 'auto',
     color: '#d1d5db',
+    WebkitOverflowScrolling: 'touch',
   };
 
   const footerStyles = {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: isMobile ? 'stretch' : 'flex-end',
+    flexDirection: isMobile ? 'column-reverse' : 'row',
     gap: '0.75rem',
-    padding: '1.25rem 1.5rem',
+    padding: isMobile ? '1rem' : '1.25rem 1.5rem',
+    paddingBottom: effectiveSize === 'full' && isMobile ? 'max(1rem, env(safe-area-inset-bottom))' : isMobile ? '1rem' : '1.25rem',
     borderTop: '1px solid rgba(255, 255, 255, 0.08)',
     background: 'rgba(17, 24, 39, 0.5)',
   };
@@ -182,7 +206,17 @@ const Modal = ({
             {/* Footer */}
             {footer && (
               <div style={footerStyles}>
-                {footer}
+                {isMobile ? (
+                  <div style={{ display: 'flex', flexDirection: 'column-reverse', gap: '0.75rem', width: '100%' }}>
+                    {React.Children.map(footer.props?.children || footer, (child, index) => (
+                      child && React.cloneElement(child, {
+                        ...child.props,
+                        fullWidth: true,
+                        key: index,
+                      })
+                    ))}
+                  </div>
+                ) : footer}
               </div>
             )}
           </motion.div>

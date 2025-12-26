@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,6 +17,17 @@ const RegisterPage = () => {
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -66,19 +77,20 @@ const RegisterPage = () => {
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: '2rem',
+    padding: isMobile ? '1.5rem' : '2rem',
     position: 'relative',
     zIndex: 1,
     overflowY: 'auto',
+    minHeight: '100vh',
   };
 
   const formContainerStyles = {
     width: '100%',
-    maxWidth: '480px',
-    padding: '2.5rem',
+    maxWidth: isMobile ? '100%' : '480px',
+    padding: isMobile ? '1.5rem' : '2.5rem',
     background: 'rgba(17, 24, 39, 0.8)',
     backdropFilter: 'blur(20px)',
-    borderRadius: '1.5rem',
+    borderRadius: isMobile ? '1rem' : '1.5rem',
     boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(167, 139, 250, 0.1)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
   };
@@ -87,25 +99,25 @@ const RegisterPage = () => {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    marginBottom: '1.75rem',
+    marginBottom: isMobile ? '1.25rem' : '1.75rem',
   };
 
   const logoIconStyles = {
-    width: '72px',
-    height: '72px',
+    width: isMobile ? '56px' : '72px',
+    height: isMobile ? '56px' : '72px',
     background: 'linear-gradient(135deg, #a78bfa 0%, #2dd4bf 100%)',
-    borderRadius: '1.5rem',
+    borderRadius: isMobile ? '1rem' : '1.5rem',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '2.25rem',
+    fontSize: isMobile ? '1.75rem' : '2.25rem',
     boxShadow: '0 0 30px rgba(167, 139, 250, 0.4)',
     marginBottom: '1rem',
   };
 
   const titleStyles = {
     fontFamily: "'Playfair Display', serif",
-    fontSize: '1.875rem',
+    fontSize: isMobile ? '1.5rem' : '1.875rem',
     fontWeight: '700',
     color: '#f3f4f6',
     marginBottom: '0.5rem',
@@ -113,27 +125,27 @@ const RegisterPage = () => {
   };
 
   const subtitleStyles = {
-    fontSize: '0.9rem',
+    fontSize: isMobile ? '0.8rem' : '0.9rem',
     color: '#9ca3af',
     textAlign: 'center',
-    marginBottom: '1.5rem',
+    marginBottom: isMobile ? '1rem' : '1.5rem',
   };
 
   const formStyles = {
     display: 'flex',
     flexDirection: 'column',
-    gap: '1rem',
+    gap: isMobile ? '0.875rem' : '1rem',
   };
 
   const rowStyles = {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '1rem',
+    gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+    gap: isMobile ? '0.875rem' : '1rem',
   };
 
   const linkContainerStyles = {
     textAlign: 'center',
-    marginTop: '1.5rem',
+    marginTop: isMobile ? '1.25rem' : '1.5rem',
     fontSize: '0.875rem',
     color: '#9ca3af',
   };
@@ -159,16 +171,16 @@ const RegisterPage = () => {
 
   return (
     <div style={pageStyles}>
-      {/* Animated Background Gradient Orbs */}
+      {/* Animated Background Gradient Orbs - Smaller on mobile */}
       <motion.div
         style={{
           position: 'absolute',
-          width: '550px',
-          height: '550px',
+          width: isMobile ? '275px' : '550px',
+          height: isMobile ? '275px' : '550px',
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(167, 139, 250, 0.15) 0%, transparent 70%)',
-          top: '-150px',
-          left: '-100px',
+          top: isMobile ? '-75px' : '-150px',
+          left: isMobile ? '-50px' : '-100px',
           filter: 'blur(40px)',
         }}
         animate={{
@@ -184,12 +196,12 @@ const RegisterPage = () => {
       <motion.div
         style={{
           position: 'absolute',
-          width: '480px',
-          height: '480px',
+          width: isMobile ? '240px' : '480px',
+          height: isMobile ? '240px' : '480px',
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(45, 212, 191, 0.12) 0%, transparent 70%)',
-          bottom: '-100px',
-          right: '-80px',
+          bottom: isMobile ? '-50px' : '-100px',
+          right: isMobile ? '-40px' : '-80px',
           filter: 'blur(40px)',
         }}
         animate={{
@@ -203,32 +215,9 @@ const RegisterPage = () => {
           delay: 0.5,
         }}
       />
-      <motion.div
-        style={{
-          position: 'absolute',
-          width: '250px',
-          height: '250px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, transparent 70%)',
-          top: '50%',
-          right: '25%',
-          filter: 'blur(30px)',
-        }}
-        animate={{
-          scale: [1, 1.3, 1],
-          y: [0, -25, 0],
-          x: [0, 20, 0],
-        }}
-        transition={{
-          duration: 8,
-          repeat: Infinity,
-          ease: 'easeInOut',
-          delay: 1,
-        }}
-      />
 
-      {/* Floating Particles */}
-      {[...Array(8)].map((_, i) => (
+      {/* Floating Particles - Fewer on mobile */}
+      {[...Array(isMobile ? 4 : 8)].map((_, i) => (
         <motion.div
           key={i}
           style={{
@@ -410,6 +399,7 @@ const RegisterPage = () => {
               style={{
                 marginTop: '0.5rem',
                 background: 'linear-gradient(135deg, #a78bfa 0%, #2dd4bf 100%)',
+                minHeight: '48px',
               }}
             >
               Create Account
@@ -434,7 +424,7 @@ const RegisterPage = () => {
             style={{
               ...linkContainerStyles,
               marginTop: '1rem',
-              fontSize: '0.75rem',
+              fontSize: isMobile ? '0.7rem' : '0.75rem',
               color: '#6b7280',
             }}
             initial={{ opacity: 0 }}

@@ -13,6 +13,17 @@ const AdminViewRestaurant = ({ handleLogout }) => {
   const [error, setError] = useState(null);
   const [tables, setTables] = useState([]);
   const [showReviews, setShowReviews] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   // Reservation popup state
   const [reservationDetails, setReservationDetails] = useState(null);
@@ -350,7 +361,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "1rem 2rem",
+    padding: isMobile ? "0.75rem 1rem" : "1rem 2rem",
     background: "linear-gradient(135deg, rgba(26, 122, 143, 0.9) 0%, rgba(91, 78, 163, 0.9) 100%)",
     borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
     position: "sticky",
@@ -371,16 +382,16 @@ const AdminViewRestaurant = ({ handleLogout }) => {
   const contentStyles = {
     maxWidth: "1400px",
     margin: "0 auto",
-    padding: "2rem",
+    padding: isMobile ? "1rem" : "2rem",
   };
 
   const sectionStyles = {
-    marginBottom: "2rem",
+    marginBottom: isMobile ? "1.5rem" : "2rem",
   };
 
   const sectionTitleStyles = {
     fontFamily: "var(--font-display)",
-    fontSize: "1.5rem",
+    fontSize: isMobile ? "1.25rem" : "1.5rem",
     fontWeight: "700",
     color: "#f3f4f6",
     marginBottom: "1rem",
@@ -391,7 +402,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
 
   const gridStyles = {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+    gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(300px, 1fr))",
     gap: "1rem",
   };
 
@@ -450,86 +461,110 @@ const AdminViewRestaurant = ({ handleLogout }) => {
           whileTap={{ scale: 0.98 }}
         >
           <div style={{
-            width: "40px",
-            height: "40px",
+            width: isMobile ? "36px" : "40px",
+            height: isMobile ? "36px" : "40px",
             background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
             borderRadius: "var(--radius-lg)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: "1.25rem",
+            fontSize: isMobile ? "1.1rem" : "1.25rem",
             boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
           }}>
             🍽️
           </div>
           <div>
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: "1.125rem", color: "#f3f4f6" }}>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: "700", fontSize: isMobile ? "1rem" : "1.125rem", color: "#f3f4f6" }}>
               DineReserve
             </div>
             <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Admin Portal</div>
           </div>
         </motion.div>
-        <div style={{ display: "flex", gap: "0.75rem" }}>
-          <Button variant="secondary" onClick={() => navigate("/admin-home")}>
-            Back to Dashboard
-          </Button>
-          <Button variant="danger" onClick={handleLogout}>
-            Logout
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {!isMobile && (
+            <Button variant="secondary" onClick={() => navigate("/admin-home")}>
+              Back to Dashboard
+            </Button>
+          )}
+          <Button variant="danger" size={isMobile ? "sm" : "md"} onClick={handleLogout}>
+            {isMobile ? "" : "Logout"}
+            {isMobile && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>}
           </Button>
         </div>
       </motion.nav>
 
       <div style={contentStyles}>
+        {/* Back Button for Mobile */}
+        {isMobile && (
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            style={{ marginBottom: "1rem" }}
+          >
+            <Button variant="secondary" size="sm" onClick={() => navigate('/admin-home')}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.5rem' }}>
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              Back to Dashboard
+            </Button>
+          </motion.div>
+        )}
+
         {/* Restaurant Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ marginBottom: "2rem" }}
+          style={{ marginBottom: isMobile ? "1.5rem" : "2rem" }}
         >
           <Card
             variant="default"
-            padding="xl"
+            padding={isMobile ? "lg" : "xl"}
             style={{
               background: "linear-gradient(135deg, #2dd4bf 0%, #a78bfa 100%)",
               color: "#f3f4f6",
               boxShadow: "0 0 30px rgba(45, 212, 191, 0.3)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", flexDirection: isMobile ? "column" : "row" }}>
               <div>
                 <h1 style={{
                   fontFamily: "var(--font-display)",
-                  fontSize: "2.5rem",
+                  fontSize: isMobile ? "1.5rem" : "2.5rem",
                   fontWeight: "700",
                   marginBottom: "0.5rem",
                   color: "#f3f4f6",
                 }}>
                   {restaurant?.name || "Restaurant Details"}
                 </h1>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
+                  <svg width={isMobile ? "16" : "18"} height={isMobile ? "16" : "18"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
                   <span style={{ opacity: 0.9, color: "#f3f4f6" }}>{restaurant?.location}</span>
                 </div>
                 {restaurant?.contactNumber && (
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem", fontSize: isMobile ? "0.875rem" : "1rem" }}>
+                    <svg width={isMobile ? "16" : "18"} height={isMobile ? "16" : "18"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                     </svg>
                     <span style={{ opacity: 0.9, color: "#f3f4f6" }}>{restaurant?.contactNumber}</span>
                   </div>
                 )}
                 {restaurant?.description && (
-                  <p style={{ opacity: 0.85, maxWidth: "600px", lineHeight: 1.6, color: "#f3f4f6" }}>
+                  <p style={{ opacity: 0.85, maxWidth: "600px", lineHeight: 1.6, color: "#f3f4f6", fontSize: isMobile ? "0.875rem" : "1rem" }}>
                     {restaurant.description}
                   </p>
                 )}
               </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
-                  <StarRating rating={restaurant?.averageRating || 0} size="md" />
+              <div style={{ textAlign: isMobile ? "left" : "right" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: isMobile ? "flex-start" : "flex-end", marginBottom: "0.5rem" }}>
+                  <StarRating rating={restaurant?.averageRating || 0} size={isMobile ? "sm" : "md"} />
                 </div>
                 <p style={{ opacity: 0.8, fontSize: "0.875rem", color: "#f3f4f6" }}>
                   {restaurant?.reviews?.length || 0} reviews
@@ -543,68 +578,68 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         <motion.div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: "1rem",
-            marginBottom: "2rem",
+            gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: isMobile ? "0.75rem" : "1rem",
+            marginBottom: isMobile ? "1.5rem" : "2rem",
           }}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             backdropFilter: "blur(10px)",
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <div style={{ fontSize: "2rem" }}>🍔</div>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.5rem" : "0.75rem" }}>
+              <div style={{ fontSize: isMobile ? "1.5rem" : "2rem" }}>🍔</div>
               <div>
-                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
+                <div style={{ fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
                   {restaurant?.menuItems?.length || 0}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Menu Items</div>
               </div>
             </div>
           </Card>
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             backdropFilter: "blur(10px)",
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <div style={{ fontSize: "2rem" }}>🪑</div>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.5rem" : "0.75rem" }}>
+              <div style={{ fontSize: isMobile ? "1.5rem" : "2rem" }}>🪑</div>
               <div>
-                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
+                <div style={{ fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "700", color: "#f3f4f6" }}>
                   {tables.length}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Tables</div>
               </div>
             </div>
           </Card>
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             backdropFilter: "blur(10px)",
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <div style={{ fontSize: "2rem" }}>✅</div>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.5rem" : "0.75rem" }}>
+              <div style={{ fontSize: isMobile ? "1.5rem" : "2rem" }}>✅</div>
               <div>
-                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#2dd4bf" }}>
+                <div style={{ fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "700", color: "#2dd4bf" }}>
                   {tables.filter((t) => t.isAvailable).length}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Available</div>
               </div>
             </div>
           </Card>
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
             backdropFilter: "blur(10px)",
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <div style={{ fontSize: "2rem" }}>📅</div>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.5rem" : "0.75rem" }}>
+              <div style={{ fontSize: isMobile ? "1.5rem" : "2rem" }}>📅</div>
               <div>
-                <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#fbbf24" }}>
+                <div style={{ fontSize: isMobile ? "1.25rem" : "1.5rem", fontWeight: "700", color: "#fbbf24" }}>
                   {tables.filter((t) => !t.isAvailable).length}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "#9ca3af" }}>Reserved</div>
@@ -624,7 +659,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
             <span>🍽️</span> Menu Items
           </h2>
 
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             marginBottom: "1rem",
             border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -632,14 +667,19 @@ const AdminViewRestaurant = ({ handleLogout }) => {
           }}>
             <h3 style={{
               fontFamily: "var(--font-display)",
-              fontSize: "1.125rem",
+              fontSize: isMobile ? "1rem" : "1.125rem",
               fontWeight: "600",
               color: "#f3f4f6",
               marginBottom: "1rem",
             }}>
               Add New Menu Item
             </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 120px auto", gap: "1rem", alignItems: "flex-end" }}>
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 120px auto",
+              gap: isMobile ? "0.75rem" : "1rem",
+              alignItems: "flex-end"
+            }}>
               <Input
                 label="Item Name"
                 placeholder="e.g., Margherita Pizza"
@@ -659,7 +699,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                 value={newMenuItem.price || ""}
                 onChange={(e) => setNewMenuItem({ ...newMenuItem, price: e.target.value })}
               />
-              <Button variant="primary" onClick={handleAddMenuItem}>
+              <Button variant="primary" onClick={handleAddMenuItem} fullWidth={isMobile}>
                 Add Item
               </Button>
             </div>
@@ -669,25 +709,25 @@ const AdminViewRestaurant = ({ handleLogout }) => {
             <motion.div style={gridStyles} variants={containerVariants} initial="hidden" animate="visible">
               {restaurant.menuItems.map((item) => (
                 <motion.div key={item.menuItemID} variants={itemVariants}>
-                  <Card variant="default" padding="lg" hoverable style={{
+                  <Card variant="default" padding={isMobile ? "md" : "lg"} hoverable style={{
                     background: "rgba(17, 24, 39, 0.8)",
                     border: "1px solid rgba(255, 255, 255, 0.08)",
                     backdropFilter: "blur(10px)",
                   }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
                       <h4 style={{
                         fontFamily: "var(--font-display)",
-                        fontSize: "1.125rem",
+                        fontSize: isMobile ? "1rem" : "1.125rem",
                         fontWeight: "600",
                         color: "#f3f4f6",
                       }}>
                         {item.name}
                       </h4>
-                      <Badge variant="success" size="md">
+                      <Badge variant="success" size={isMobile ? "sm" : "md"}>
                         PKR {item.price}
                       </Badge>
                     </div>
-                    <p style={{ color: "#9ca3af", fontSize: "0.875rem", marginBottom: "1rem", minHeight: "2.5rem" }}>
+                    <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.8rem" : "0.875rem", marginBottom: "1rem", minHeight: isMobile ? "auto" : "2.5rem" }}>
                       {item.description || "No description"}
                     </p>
                     <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -703,13 +743,13 @@ const AdminViewRestaurant = ({ handleLogout }) => {
               ))}
             </motion.div>
           ) : (
-            <Card variant="outlined" padding="lg" style={{
+            <Card variant="outlined" padding={isMobile ? "md" : "lg"} style={{
               textAlign: "center",
               background: "rgba(17, 24, 39, 0.8)",
               border: "1px solid rgba(255, 255, 255, 0.08)",
               backdropFilter: "blur(10px)",
             }}>
-              <p style={{ color: "#9ca3af" }}>No menu items yet. Add your first item above.</p>
+              <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>No menu items yet. Add your first item above.</p>
             </Card>
           )}
         </motion.section>
@@ -725,7 +765,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
             <span>🪑</span> Tables
           </h2>
 
-          <Card variant="default" padding="lg" style={{
+          <Card variant="default" padding={isMobile ? "md" : "lg"} style={{
             background: "rgba(17, 24, 39, 0.8)",
             marginBottom: "1rem",
             border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -733,23 +773,28 @@ const AdminViewRestaurant = ({ handleLogout }) => {
           }}>
             <h3 style={{
               fontFamily: "var(--font-display)",
-              fontSize: "1.125rem",
+              fontSize: isMobile ? "1rem" : "1.125rem",
               fontWeight: "600",
               color: "#f3f4f6",
               marginBottom: "1rem",
             }}>
               Add New Table
             </h3>
-            <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end" }}>
+            <div style={{
+              display: "flex",
+              flexDirection: isMobile ? "column" : "row",
+              gap: isMobile ? "0.75rem" : "1rem",
+              alignItems: isMobile ? "stretch" : "flex-end"
+            }}>
               <Input
                 label="Seating Capacity"
                 type="number"
                 placeholder="0"
                 value={newTable.seatingCapacity || ""}
                 onChange={(e) => setNewTable({ ...newTable, seatingCapacity: e.target.value })}
-                style={{ maxWidth: "200px" }}
+                style={{ maxWidth: isMobile ? "100%" : "200px" }}
               />
-              <Button variant="primary" onClick={handleAddTable}>
+              <Button variant="primary" onClick={handleAddTable} fullWidth={isMobile}>
                 Add Table
               </Button>
             </div>
@@ -761,7 +806,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                 <motion.div key={table.tableID} variants={itemVariants}>
                   <Card
                     variant="default"
-                    padding="lg"
+                    padding={isMobile ? "md" : "lg"}
                     hoverable
                     style={{
                       background: "rgba(17, 24, 39, 0.8)",
@@ -770,22 +815,22 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                       backdropFilter: "blur(10px)",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
                       <div>
                         <h4 style={{
                           fontFamily: "var(--font-display)",
-                          fontSize: "1.25rem",
+                          fontSize: isMobile ? "1.1rem" : "1.25rem",
                           fontWeight: "600",
                           color: "#f3f4f6",
                           marginBottom: "0.25rem",
                         }}>
                           Table #{table.tableID}
                         </h4>
-                        <p style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
+                        <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.8rem" : "0.875rem" }}>
                           Capacity: {table.seatingCapacity} guests
                         </p>
                       </div>
-                      <Badge variant={table.isAvailable ? "success" : "warning"} size="md">
+                      <Badge variant={table.isAvailable ? "success" : "warning"} size={isMobile ? "sm" : "md"}>
                         {table.isAvailable ? "Available" : "Reserved"}
                       </Badge>
                     </div>
@@ -800,7 +845,11 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                         </Button>
                       </div>
                     ) : (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                      <div style={{
+                        display: "grid",
+                        gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
+                        gap: "0.5rem"
+                      }}>
                         <Button
                           variant="success"
                           size="sm"
@@ -820,7 +869,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                           size="sm"
                           onClick={() => handleCancelReservation(table.tableID)}
                         >
-                          Cancel Reservation
+                          Cancel
                         </Button>
                       </div>
                     )}
@@ -829,13 +878,13 @@ const AdminViewRestaurant = ({ handleLogout }) => {
               ))}
             </motion.div>
           ) : (
-            <Card variant="outlined" padding="lg" style={{
+            <Card variant="outlined" padding={isMobile ? "md" : "lg"} style={{
               textAlign: "center",
               background: "rgba(17, 24, 39, 0.8)",
               border: "1px solid rgba(255, 255, 255, 0.08)",
               backdropFilter: "blur(10px)",
             }}>
-              <p style={{ color: "#9ca3af" }}>No tables yet. Add your first table above.</p>
+              <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>No tables yet. Add your first table above.</p>
             </Card>
           )}
         </motion.section>
@@ -847,12 +896,20 @@ const AdminViewRestaurant = ({ handleLogout }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-            <h2 style={sectionTitleStyles}>
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "1rem",
+            flexWrap: "wrap",
+            gap: "0.75rem"
+          }}>
+            <h2 style={{ ...sectionTitleStyles, marginBottom: 0 }}>
               <span>⭐</span> Reviews ({restaurant?.reviews?.length || 0})
             </h2>
             <Button
               variant={showReviews ? "secondary" : "primary"}
+              size={isMobile ? "sm" : "md"}
               onClick={() => setShowReviews(!showReviews)}
             >
               {showReviews ? "Hide Reviews" : "Show Reviews"}
@@ -871,17 +928,18 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                   <motion.div style={gridStyles} variants={containerVariants} initial="hidden" animate="visible">
                     {restaurant.reviews.map((review) => (
                       <motion.div key={review.reviewID} variants={itemVariants}>
-                        <Card variant="default" padding="lg" hoverable style={{
+                        <Card variant="default" padding={isMobile ? "md" : "lg"} hoverable style={{
                           background: "rgba(17, 24, 39, 0.8)",
                           border: "1px solid rgba(255, 255, 255, 0.08)",
                           backdropFilter: "blur(10px)",
                         }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
                             <div>
                               <h4 style={{
                                 fontWeight: "600",
                                 color: "#f3f4f6",
                                 marginBottom: "0.25rem",
+                                fontSize: isMobile ? "0.9rem" : "1rem",
                               }}>
                                 {review.userName}
                               </h4>
@@ -893,7 +951,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                           </div>
                           <p style={{
                             color: "#d1d5db",
-                            fontSize: "0.875rem",
+                            fontSize: isMobile ? "0.8rem" : "0.875rem",
                             marginBottom: "1rem",
                             fontStyle: review.comment ? "normal" : "italic",
                           }}>
@@ -911,13 +969,13 @@ const AdminViewRestaurant = ({ handleLogout }) => {
                     ))}
                   </motion.div>
                 ) : (
-                  <Card variant="outlined" padding="lg" style={{
+                  <Card variant="outlined" padding={isMobile ? "md" : "lg"} style={{
                     textAlign: "center",
                     background: "rgba(17, 24, 39, 0.8)",
                     border: "1px solid rgba(255, 255, 255, 0.08)",
                     backdropFilter: "blur(10px)",
                   }}>
-                    <p style={{ color: "#9ca3af" }}>No reviews yet.</p>
+                    <p style={{ color: "#9ca3af", fontSize: isMobile ? "0.875rem" : "1rem" }}>No reviews yet.</p>
                   </Card>
                 )}
               </motion.div>
@@ -931,7 +989,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         isOpen={!!editItem}
         onClose={() => setEditItem(null)}
         title="Edit Menu Item"
-        size="md"
+        size={isMobile ? "full" : "md"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setEditItem(null)}>Cancel</Button>
@@ -939,7 +997,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
           </>
         }
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? "1rem" : "1.25rem" }}>
           <Input
             label="Item Name"
             value={editValues.name}
@@ -967,7 +1025,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         isOpen={!!currentEditingTable}
         onClose={() => setCurrentEditingTable(null)}
         title="Edit Table"
-        size="sm"
+        size={isMobile ? "full" : "sm"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setCurrentEditingTable(null)}>Cancel</Button>
@@ -989,15 +1047,15 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         isOpen={showPopup}
         onClose={() => setShowPopup(false)}
         title="Reservation Details"
-        size="md"
+        size={isMobile ? "full" : "md"}
       >
         {reservationDetails && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <div style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "1rem",
-              padding: "1rem",
+              gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+              gap: isMobile ? "0.75rem" : "1rem",
+              padding: isMobile ? "0.75rem" : "1rem",
               background: "rgba(17, 24, 39, 0.8)",
               borderRadius: "var(--radius-lg)",
               border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -1029,13 +1087,13 @@ const AdminViewRestaurant = ({ handleLogout }) => {
             </div>
             {reservationDetails.specialRequests && (
               <div style={{
-                padding: "1rem",
+                padding: isMobile ? "0.75rem" : "1rem",
                 background: "rgba(251, 191, 36, 0.1)",
                 borderRadius: "var(--radius-lg)",
                 border: "1px solid rgba(251, 191, 36, 0.3)"
               }}>
                 <span style={{ fontSize: "0.75rem", color: "#fbbf24", display: "block", marginBottom: "0.25rem" }}>Special Requests</span>
-                <span style={{ color: "#fbbf24" }}>{reservationDetails.specialRequests}</span>
+                <span style={{ color: "#fbbf24", fontSize: isMobile ? "0.875rem" : "1rem" }}>{reservationDetails.specialRequests}</span>
               </div>
             )}
           </div>
@@ -1047,7 +1105,7 @@ const AdminViewRestaurant = ({ handleLogout }) => {
         isOpen={ViewOrderIsModalOpen}
         onClose={handleCloseOrderModal}
         title="Order Details"
-        size="lg"
+        size={isMobile ? "full" : "lg"}
       >
         {ViewOrderLoading && (
           <div style={{ textAlign: "center", padding: "2rem" }}>
